@@ -1,0 +1,29 @@
+PARALLAX SYSTEM (core feature, build this as a reusable system)
+Build a small reusable parallax layer system with GSAP ScrollTrigger:
+- A <ParallaxLayer speed={n} /> component and a useParallax hook.
+- speed is a multiplier of scroll distance: negative values move against scroll (background, slow), positive values move with it (foreground, faster). Typical range: -0.3 to 0.4.
+- Use scrub: true with ease: "none", animate only transform (translate3d, scale) and opacity, and add will-change: transform on moving layers. No layout-affecting properties.
+- Refresh ScrollTrigger on resize and after images load.
+PARALLAX MAP (per section, one parallax idea each)
+1. Hero: three layers. Background image drifts slowly down (speed -0.25) with a slight scale-up 1.0 to 1.1; large outline title text moves at a different speed (0.15); the foreground slide counter and scroll cue stay fixed. The hero carousel slides sit above the layers.
+2. Section dividers (every one): full-bleed band with a background image or colour field drifting vertically, and a very large section-name placeholder in outline type moving horizontally in the opposite direction (about 10 to 15 percent of its width across the scroll range).
+3. Story: image-cluster carousel images each get a subtle inner parallax (the image moves 6 to 10 percent inside its frame) with a different speed per image, so the collage feels layered. Body text never moves.
+4. Pull-quote carousel: oversized quotation-mark glyph drifts at a slower speed than the quote text.
+5. Video and Slides: thumbnail images get the same subtle inner parallax on enter. Nothing else moves.
+6. Injured: static big-figure panel only; the numeral fades and scales in once (opacity and scale, 0.96 to 1). No parallax.
+7. Timeline: pinned scrollytelling stage. The graphic panel is pinned while steps scroll past; as each step becomes active, the stage image shifts a few percent (parallax within the pinned frame) and cross-fades to the next. A thin progress line scrubs with scroll.
+8. Cause: swipe-deck cards rise with a small staggered vertical offset as the section enters, and settle to rest.
+9. Related crashes and Spain: the comparison cards sit at slightly different parallax speeds (+/- 0.05) so the row feels layered, not uniform. The coverflow background plate drifts slowly behind it.
+10. Sources: no parallax, plain content.
+11. Footer: the credit block slides up and reveals from beneath the previous section (a reveal-from-behind effect).
+RULES
+- Parallax is allowed on images, backgrounds, outline display type and decorative glyphs only. Never on body text, captions, citations or the sources list.
+- Maximum 3 moving layers per viewport at any time, so it stays smooth.
+- Keep movement small and slow; the tone is serious news, not a product landing page.
+- prefers-reduced-motion: disable all parallax, pinning and scrubbed animation, and render each section as a plain static stack.
+- Mobile (under 768px): remove horizontal parallax and layer drift, keep only the pinned sticky-step Timeline and the simple fade-in reveals.
+- Performance: lazy-load images, use transform only, avoid parallax on very large images without downscaling, and verify no layout shift (CLS) is introduced.
+- Provide a single config file (parallax.config.ts) holding every speed value so I can tune the feel without editing components.
+- Provide a debug toggle (press "P") that shows each layer's speed value as a small overlay label.
+BUILD ORDER FOR PARALLAX
+Build the ParallaxLayer system first and demo it on the hero and one section divider. Show me before applying it to the other sections. You can hotlink images from the html

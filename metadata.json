@@ -1,0 +1,6 @@
+{
+  "name": "PRAGUE TRAIN COLLISION: The Untold Stories Our Railways",
+  "description": "A video by ‘Unfold’ based on statements from the Czech Rail Safety Inspectorate, the Transport Ministry, Czech Railways, and infrastructure manager Správa železnic, and on reporting by Czech outlets including ČT24, Zdopravy, caesair, and Hospodářské noviny.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
