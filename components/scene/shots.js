@@ -50,8 +50,8 @@ const WHATIF = {
   portrait: { crash: { p: [-14, 50, 8], l: [6, 0, -52], f: 58, sx: 0, sy: -0.13 }, near: { p: [10.4, 7, 58], l: [-0.2, 2.4, 20], f: 46, sx: 0, sy: -0.21 }, wide: { p: [20, 72, 92], l: [4.5, 0, -26], f: 56, sx: 0, sy: -0.11 }, both: { p: [19, 58, 96], l: [3.6, 0, -8], f: 50, sx: 0, sy: -0.16 }, held: { p: [19, 40, 84], l: [3.4, 0, -4], f: 50, sx: 0, sy: -0.18 } },
   landscape: { near: { p: [13, 7.4, 50], l: [0, 2.6, 19], f: 36, sx: -0.06, sy: 0 }, wide: { p: [66, 48, 62], l: [8, 0, -28], f: 42, sx: -0.05, sy: 0.17 }, held: { p: [44, 27, 66], l: [4, 0, 2], f: 40, sx: 0, sy: 0.13 }, both: { p: [62, 52, 84], l: [5, 0, -18], f: 45, sx: -0.05, sy: 0.12 } },
 };
-// The field of 177: from one signal, back until all of them are in the picture, then the 70, then a line without any. Along
-// that line the camera runs into fog, and out of it comes the red lamp at platform 7 again: the end is the beginning.
+// The field of 177: from one signal, back until all of them are in the picture, then the 70, then a line without any. That
+// line dissolves into the tracks at platform 7, where the lamp is still red: the end is the beginning.
 const FIELD = {
   portrait: [
     { u: 0, field: 0, p: [0, 6, 11], l: [0, 5.4, 0], f: 44, sx: 0, sy: -0.05 },
@@ -68,9 +68,9 @@ const FIELD = {
     { u: 4, field: 1, p: [67, 10, -10], l: [66, 3, -80], f: 40, sx: 0, sy: 0, fog: [0, 2] },
   ],
 };
-const END = {
-  portrait: { p: [9.6, 6.6, 55], l: [-0.4, 3.6, 18], f: 46, sx: 0, sy: -0.2 },
-  landscape: { p: [11, 6.4, 44], l: [0, 4, 15], f: 36, sx: -0.04, sy: 0 },
+const END = { // the outlined train stays in the picture, beside the signal
+  portrait: { p: [8.6, 6.8, 62], l: [-0.6, 3, 16], f: 48, sx: 0, sy: -0.17 },
+  landscape: { p: [14, 6.9, 56], l: [-0.4, 3, 14], f: 38, sx: -0.06, sy: 0.02 },
 };
 
 const CLEAR = [150, 560];
@@ -90,10 +90,12 @@ export function stateAt(act, u, W, H, { mode = 'was', t = 0, placed = 1 } = {}) 
   const side = W / H < 0.9 ? 'portrait' : 'landscape';
   if (act === 'crash') return { ...onRows(CRASH[side], u, W, H), mode: 'was' };
   if (act === 'field') {
-    const turn = 3.8; // here the fog is thickest, and the place changes behind it
-    if (u < turn) { const s = onRows(FIELD[side], u, W, H); if (u > 3) { const far = 560 * (1 - (u - 3)) ** 2.4; s.cam.fog = [far * 0.27, far + 2]; } return { ...s, mode: 'was' }; }
-    const k = smooth((u - turn) / 1.1), open = Math.min(1, (u - turn) / 0.55), end = END[side];
-    return { cam: { ...between({ ...end, p: [end.p[0] - 1, end.p[1] + 0.6, end.p[2] + 9] }, end, k), fog: [150 * open ** 1.6, 8 + 552 * open ** 1.6] }, t: 0, mode: 'was', ghost: true, field: null };
+    const [from, to] = [3.6, 4.1]; // the empty line dissolves into platform 7: rails into rails, and the red lamp comes through
+    const line = () => { const s = onRows(FIELD[side], u, W, H), far = 560 - 500 * smooth((u - 3) / 0.7); if (u > 3) s.cam.fog = [far * 0.27, far]; return { ...s, mode: 'was' }; };
+    if (u < from) return line();
+    const k = smooth((u - from) / 1.3), open = smooth((u - from) / 0.75), end = END[side];
+    const s = { cam: { ...between({ ...end, p: [end.p[0] + 0.6, end.p[1], end.p[2] + 6] }, end, k), fog: [16 + 134 * open, 60 + 500 * open] }, t: 0, mode: 'was', ghost: true, field: null };
+    return u < to ? { ...s, under: line(), over: smooth((u - from) / (to - from)) } : s;
   }
   if (act === 'whatif') {
     const { near, wide, held, both = wide, crash = wide } = WHATIF[side];

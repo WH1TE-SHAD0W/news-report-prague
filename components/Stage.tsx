@@ -23,7 +23,8 @@ function whenQuiet(start: () => void) {
   return () => { done = true; stop(); };
 }
 
-/** The drawing. One canvas, which moves into whichever part of the page needs it, follows the scroll, and rests when nothing changes. */
+/** The drawing: follows the scroll and rests when nothing changes. Every part of the page has its own canvas, over its own still picture;
+ *  each finished picture is put on the canvas of the part it was drawn for. The labels move to the part in view. */
 export function Stage() {
   const box = useRef<HTMLDivElement>(null);
 
@@ -37,7 +38,7 @@ export function Stage() {
       const { gsap } = await import('gsap');
       if (dead) return;
       const $ = <T extends Element = HTMLElement>(q: string, from: ParentNode = document) => Array.from(from.querySelectorAll<T>(q));
-      const acts = $('[data-act]').map((el) => ({ el, name: el.dataset.act as Act, pin: el.querySelector<HTMLElement>('.pin')!, beats: $('[data-at]', el).map((b) => ({ b, at: Number(b.dataset.at), from: Number(b.dataset.from), to: Number(b.dataset.to) })) }));
+      const acts = $('[data-act]').map((el) => ({ el, name: el.dataset.act as Act, pin: el.querySelector<HTMLElement>('.pin')!, canvas: el.querySelector<HTMLCanvasElement>('.drawing')!, beats: $('[data-at]', el).map((b) => ({ b, at: Number(b.dataset.at), from: Number(b.dataset.from), to: Number(b.dataset.to) })) }));
       const labels = new Map($('.label').map((el) => [el.dataset.label!, el]));
       const photo = $('.handover')[0], hand = $<SVGElement>('.clock__second')[0], swept = $<SVGElement>('.clock__swept')[0], clockText = $('.clock__text')[0];
       let engine: Engine | null = null, busy = false, W = 0, H = 0, last = '', told = '', act = acts[0], moved = true;
@@ -53,7 +54,7 @@ export function Stage() {
       const saves = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
       let turn = 0, asked = false; // the film on the bridge: how far it has turned, and whether it was sent for
 
-      /** Everything that follows from the scroll position, and from nothing else: which part is in view (the canvas moves there before
+      /** Everything that follows from the scroll position, and from nothing else: which part is in view (the labels move there before
        *  anybody can see it), how far it is, how far the film has turned, what has to be made ready. */
       const read = () => {
         let best = act, least = Infinity;
@@ -72,12 +73,12 @@ export function Stage() {
       const onScroll = () => { moved = true; };
       addEventListener('scroll', onScroll, { passive: true });
 
-      const place = (on: string[], places: Place[], lamp: Place) => {
+      const place = (on: string[], order: string[], places: Place[], lamp: Place) => {
         const tight = act.name === 'whatif' && W / H < 0.9, plate = W / H < 0.9 ? act.beats.find(({ b }) => b.classList.contains('on'))?.b : undefined, floor = tight ? H - 330 : plate ? plate.offsetTop + 4 : H, top = tight ? 100 : act.name === 'whatif' ? (H <= 520 ? 84 : 208) : 40; // never under the controls or the heading
         const right = act.name === 'whatif' && !tight ? W - (H <= 520 ? 420 : W < 900 ? 440 : 476) : W;
         const taken = act.name === 'crash' ? [{ x: 0, y: 0, w: W < 900 ? 190 : 330, h: W < 900 ? 108 : 180 }] : []; // the clock
         for (const [id, el] of labels) {
-          const p = on.includes(id) ? places[on.indexOf(id)] : null, w = el.offsetWidth, h = el.offsetHeight;
+          const p = on.includes(id) ? places[order.indexOf(id)] : null, w = el.offsetWidth, h = el.offsetHeight;
           const inside = p && p.x > -20 && p.x < right + 20 && p.y > top && p.y - 26 < floor;
           el.classList.toggle('on', !!inside);
           if (!inside) continue;
@@ -102,12 +103,14 @@ export function Stage() {
         if (key !== told) { told = key; tell(u); }
         if (key === last || busy || !engine) return;
         last = key; busy = true;
-        const state = stateAt(name, u, W, H, whatif), on = shown;
-        engine.draw({ state, w: W, h: H, dpr: Math.min(devicePixelRatio || 1, 2), names: [...on.map((id) => AT[id]), 'signal'] }).then((places) => {
+        const state = stateAt(name, u, W, H, whatif), ring = 'points' in state ? state.points ?? 0 : 0, on = shown, { el, canvas } = act;
+        engine.draw({ state, w: W, h: H, dpr: Math.min(devicePixelRatio || 1, 2), names: [...on.map((id) => AT[id]), 'signal'] }, ({ picture, places }) => {
           busy = false;
           if (dead) return;
-          root.classList.add('drawn'); // the canvas takes over from the still picture
-          place(on === shown ? on : [], places, name === 'whatif' ? places[on.length] : null);
+          if (canvas.width !== picture.width || canvas.height !== picture.height) { canvas.width = picture.width; canvas.height = picture.height; }
+          canvas.getContext('2d')!.drawImage(picture, 0, 0);
+          el.classList.add('drawn'); root.classList.add('drawn');
+          if (canvas === act.canvas) place(on === shown ? on.filter((id) => id !== 'points' || ring > 0.9) /* not before the ring stands round them */ : [], on, places, name === 'whatif' ? places[on.length] : null);
         });
       };
 
@@ -123,7 +126,7 @@ export function Stage() {
         }
         if (name === 'whatif') on = whatif.mode === 'consent' ? (whatif.t < 0.08 ? ['person'] : whatif.t < 0.18 ? [] : ['stay', 'leave']) : whatif.mode === 'etcs' && whatif.t < 0.4 ? ['kit', 'kitTrain'] : whatif.mode === 'was' && whatif.t > 0.985 ? ['contact'] : [];
         if (on.join() !== shown.join()) shown = on;
-        if (name === 'field') act.el.classList.toggle('ended', u > 3.8);
+        if (name === 'field') act.el.classList.toggle('ended', u > 3.6);
         if (name !== 'crash') return;
         const { t } = stateAt(name, u, W, H, whatif), r = clamp((u - REVEAL[0]) / (REVEAL[1] - REVEAL[0])), k = r * r * (3 - 2 * r), c = photoFrame(W, H), x = c.x + c.w * 0.44; // the point of contact in the photo
         photo.style.opacity = r > 0 ? '1' : '0';
@@ -147,11 +150,11 @@ export function Stage() {
       all.observe(document.body);
       size(); root.classList.add('staged');
       gsap.ticker.add(tick);
-      undo = () => { gsap.ticker.remove(tick); gsap.ticker.remove(seek); removeEventListener('scroll', onScroll); ro.disconnect(); all.disconnect(); root.classList.remove('staged', 'drawn'); engine?.stop(); home.prepend(stage); };
+      undo = () => { gsap.ticker.remove(tick); gsap.ticker.remove(seek); removeEventListener('scroll', onScroll); ro.disconnect(); all.disconnect(); root.classList.remove('staged', 'drawn'); acts.forEach((a) => a.el.classList.remove('drawn')); engine?.stop(); home.prepend(stage); };
 
       const { startEngine } = await import('./scene/engine');
       try {
-        const e = await startEngine(stage.querySelector('canvas')!);
+        const e = await startEngine();
         if (dead) e.stop(); else { engine = e; last = ''; moved = true; }
       } catch { root.classList.remove('live'); } // no WebGL: the page of finished pictures
     };
@@ -161,7 +164,6 @@ export function Stage() {
 
   return (
     <div className="stage" ref={box}>
-      <canvas aria-hidden="true" />
       <div className="labels" aria-hidden="true">{Object.entries(LABELS).map(([id, text]) => <span key={id} className={`label label--${id}`} data-label={id}>{text}</span>)}</div>
     </div>
   );

@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { createReadStream, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { extname, join } from 'node:path';
+import { stateAt } from '../components/scene/shots.js';
 import { CRASH, HERO, WHATIF } from '../lib/content.ts';
 
 const root = process.cwd(), out = 'public/stills', tmp = join(root, 'public/stills/tmp');
@@ -15,7 +16,7 @@ const PAGE = `<!doctype html><style>@font-face{font-family:O;src:url(/node_modul
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.min.js"}}</script>
 <script type="module">import {createWorld} from '/components/scene/world.js';import {stateAt} from '/components/scene/shots.js';
 const w=await createWorld(document.querySelector('canvas'));w.resize(innerWidth,innerHeight,devicePixelRatio);
-window.shot=(act,u,extra,centre,down=0,names=[],note='')=>{const s=stateAt(act,u,innerWidth,innerHeight,extra);if(centre)s.cam={...s.cam,sx:centre===2?s.cam.sx:0,sy:0};s.cam={...s.cam,sy:s.cam.sy+down};w.render(s);
+window.shot=(act,u,extra,centre,down=0,names=[],note='')=>{w.resize(innerWidth,innerHeight,devicePixelRatio);const s=stateAt(act,u,innerWidth,innerHeight,extra);if(centre)s.cam={...s.cam,sx:centre===2?s.cam.sx:0,sy:centre===3?s.cam.sy:0};s.cam={...s.cam,sy:s.cam.sy+down};w.render(s);
 document.querySelectorAll('.l').forEach((e)=>e.remove());const taken=[];const lamp=act==='whatif'?w.where('signal'):null;
 const add=(text,cls)=>{const e=document.createElement('span');e.className='l '+cls;e.textContent=text;document.body.append(e);return e};
 if(note){const e=add(note,'n');e.style.transform='translate('+(innerWidth-e.offsetWidth-10)+'px,'+(innerHeight-e.offsetHeight-10)+'px)'}
@@ -53,12 +54,22 @@ for (const [kind, width, height, scale] of [['tall', 390, 500, 2], ['wide', 1440
   await page.close();
 }
 // The first picture, composed as the live page composes it, and the preview for social media
-// What the live page shows until the drawing is ready, composed as the live page composes it
-const waits = [['first', 'crash', 0], ...[1, 2, 3, 4, 5, 6, 7, 8].map((u) => [`wait-crash-${u}`, 'crash', u]), ['wait-whatif-0', 'whatif', 0], ...[1, 2, 3, 5].map((u) => [`wait-field-${u}`, 'field', u])];
-for (const [kind, width, height, scale] of [['tall', 390, 844, 2], ['wide', 1440, 900, 1]]) {
+// What the live page shows until the drawing is ready. The drawing fills the height of the screen and shows more to the sides on a wider
+// one, so these are wide enough for most screens, and globals.css lays them where the drawing will be. Taken with the camera's axis in the middle.
+const waits = [['first', 'crash', 0], ...[1, 2, 3, 4, 5, 6, 7].map((u) => [`wait-crash-${u}`, 'crash', u]), ['wait-whatif-0', 'whatif', 0], ...[1, 2, 3, 5].map((u) => [`wait-field-${u}`, 'field', u])];
+for (const [kind, width, height, scale] of [['tall', 633, 844, 2], ['wide', 2250, 900, 1]]) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
   await page.goto('http://localhost:8812/'); await page.waitForFunction(() => window.shot);
-  for (const [name, act, u] of waits) { await page.evaluate(([a, b]) => window.shot(a, b, {}), [act, u]); await page.screenshot({ path: `${tmp}/${name}-${kind}.png` }); files.push([`${name}-${kind}`, 'webp']); }
+  for (const [name, act, u] of waits) {
+    if (kind === 'wide') await page.setViewportSize({ width: 20 * Math.round(99 * (1 + 2 * Math.max(act === 'whatif' ? 0.14 : 0, Math.abs(stateAt(act, u, 1440, 900).cam.sx)))), height }); // up to 2.2 : 1, and what it is moved sideways
+    await page.evaluate(([a, b]) => window.shot(a, b, {}, 3), [act, u]); await page.screenshot({ path: `${tmp}/${name}-${kind}.png` }); files.push([`${name}-${kind}`, 'webp']);
+  }
+  await page.close();
+}
+{ // the moment of contact is laid out like the photograph
+  const page = await browser.newPage({ viewport: { width: 1024, height: 768 }, deviceScaleFactor: 2 });
+  await page.goto('http://localhost:8812/'); await page.waitForFunction(() => window.shot); await page.evaluate(() => window.shot('crash', 8, {}));
+  for (const kind of ['tall', 'wide']) { await page.screenshot({ path: `${tmp}/wait-crash-8-${kind}.png` }); files.push([`wait-crash-8-${kind}`, 'webp']); }
   await page.close();
 }
 for (const [name, width, height, scale] of [['preview', 1200, 630, 1]]) {
