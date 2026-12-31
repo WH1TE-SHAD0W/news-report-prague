@@ -3,6 +3,8 @@
 /** How sure a statement is. Each has its own mark on the page. */
 export type Standing = 'confirmed' | 'reported' | 'estimate' | 'unknown' | 'quote';
 export const STANDING: Record<Standing, string> = { confirmed: 'Confirmed', reported: 'Reported', estimate: 'Estimate', unknown: 'Not known yet', quote: 'Quote' };
+/** Read out after the numbers of the sources. */
+export const SOURCES_WORD = 'sources';
 
 export const SITE = {
   url: 'https://prague-train-collision.pages.dev',
@@ -52,7 +54,7 @@ export const AFTER = {
   ],
   people: '10 ambulance crews and 4 doctors’ crews came. Five hospitals treated the injured. 16 of the 46 were foreigners.',
   src: [3, 15, 23],
-  rescue: { name: 'rescue', alt: 'Photo: the red and white train on the bridge, rescuers along the railing, orange stretchers standing upright beside them.', caption: 'Prague, 17 November 2026. Photo: Sky News, cropped', w: 1240, h: 278 },
+  rescue: { region: 'Wide photo of the bridge, scrolls sideways', name: 'rescue', alt: 'Photo: the red and white train on the bridge, rescuers along the railing, orange stretchers standing upright beside them.', caption: 'Prague, 17 November 2026. Photo: Sky News, cropped', w: 1240, h: 278 },
   films: {
     label: 'Two more films, one with a person on a stretcher',
     note: 'Nobody who was hurt can be recognised.',

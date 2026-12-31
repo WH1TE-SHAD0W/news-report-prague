@@ -126,7 +126,7 @@ export function Stage() {
         }
         if (name === 'whatif') on = whatif.mode === 'consent' ? (whatif.t < 0.08 ? ['person'] : whatif.t < 0.18 ? [] : ['stay', 'leave']) : whatif.mode === 'etcs' && whatif.t < 0.4 ? ['kit', 'kitTrain'] : whatif.mode === 'was' && whatif.t > 0.985 ? ['contact'] : [];
         if (on.join() !== shown.join()) shown = on;
-        if (name === 'field') act.el.classList.toggle('ended', u > 3.6);
+        if (name === 'field') act.el.classList.toggle('ended', u > 3.66);
         if (name !== 'crash') return;
         const { t } = stateAt(name, u, W, H, whatif), r = clamp((u - REVEAL[0]) / (REVEAL[1] - REVEAL[0])), k = r * r * (3 - 2 * r), c = photoFrame(W, H), x = c.x + c.w * 0.44; // the point of contact in the photo
         photo.style.opacity = r > 0 ? '1' : '0';

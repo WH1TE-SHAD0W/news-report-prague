@@ -9,7 +9,7 @@ export const REVEAL = [8.22, 8.82];
 /** From where to where on the scroll a line is up. Written into the page (data-from, data-to), so that every script reads the same. */
 const SPECIAL: Record<string, [number, number]> = {
   'crash 0': [-1, 0.42], 'crash 5': [4.86, 5.42], 'crash 6': [5.58, 6.57], 'crash 9': [REVEAL[1], 99],
-  'field 1': [-1, 1.42], 'field 3': [2.58, 3.6], 'field 5': [4.14, 99],
+  'field 1': [-1, 1.42], 'field 3': [2.58, 3.45], 'field 5': [4.14, 99],
 };
 export const beat = (act: Act, at: number) => {
   const [from, to] = SPECIAL[`${act} ${at}`] ?? [at - 0.42, at + 0.42];
@@ -34,7 +34,7 @@ function show(){if(!r.classList.contains('live'))return;acts.forEach(function(a)
 var u=Math.min(1,Math.max(0,-b.top/height(a)))*a.dataset.span,name='',fit='';
 [].forEach.call(a.querySelectorAll('[data-from]'),function(e){if(u>+e.dataset.from){name=e.dataset.wait;fit=e.dataset.shift}if(!r.classList.contains('staged'))e.classList.toggle('on',u>+e.dataset.from&&u<+e.dataset.to)});
 if(a.dataset.act==='crash'&&u>7.5){name='wait-crash-8';fit='photo'}
-if(!r.classList.contains('staged')){a.classList.toggle('started',a.dataset.act==='crash'&&u>.55);a.classList.toggle('opening',a.dataset.act==='crash'&&u>${REVEAL[0]});a.classList.toggle('ended',a.dataset.act==='field'&&u>3.6)}
+if(!r.classList.contains('staged')){a.classList.toggle('started',a.dataset.act==='crash'&&u>.55);a.classList.toggle('opening',a.dataset.act==='crash'&&u>${REVEAL[0]});a.classList.toggle('ended',a.dataset.act==='field'&&u>3.66)}
 var p=a.querySelector('.wait'),i=p.querySelector('img'),s='/stills/'+name;i.loading='eager';if(name&&(p.dataset.now||p.dataset.first)!==name){p.dataset.now=name;p.classList.toggle('wait--photo',fit==='photo');p.style.setProperty('--shift',fit==='photo'?'0%':fit);p.querySelector('source').srcset=s+'-tall.webp';i.src=s+'-wide.webp'}})}
 show();w.addEventListener('scroll',show,{passive:true});['resize','load','pageshow'].forEach(function(n){w.addEventListener(n,show)});
 d.addEventListener('focusin',function(e){var l=e.target.closest('[data-from]');if(!l||!r.classList.contains('live')||l.classList.contains('on'))return;var a=l.closest('[data-act]');

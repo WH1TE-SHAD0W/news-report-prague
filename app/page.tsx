@@ -112,7 +112,7 @@ export default function Page() {
               <p className="line">{AFTER.people} <Standing kind="confirmed" src={AFTER.src} /></p>
             </div>
           </div>
-          <figure className="strip">
+          <figure className="strip" tabIndex={0} aria-label={AFTER.rescue.region}>
             <Picture name={AFTER.rescue.name} alt={AFTER.rescue.alt} w={AFTER.rescue.w} h={AFTER.rescue.h} widths={[720, 1240]} sizes="max(100vw, 720px)" />
             <figcaption>{AFTER.rescue.caption}</figcaption>
           </figure>
