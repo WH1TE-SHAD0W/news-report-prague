@@ -1,1295 +1,249 @@
-import type { StaticImageData } from 'next/image';
+// Every word and number on the page. Each statement has its standing (confirmed, reported, not known yet) and its sources.
 
-export type MediaImage = string | StaticImageData;
+/** How sure a statement is. Each has its own mark on the page. */
+export type Standing = 'confirmed' | 'reported' | 'estimate' | 'unknown';
+export const STANDING: Record<Standing, string> = { confirmed: 'Confirmed', reported: 'Reported', estimate: 'Estimate', unknown: 'Not known yet' };
 
-export const EDITORIAL_IMAGES = {
-  // Real Prague / Czech railway visuals provided by user
-  bridgeWideEmergency: '/assets/aistudio/image_a0144b07.png',
-  crashCloseUp: '/assets/aistudio/skynews-prague-crash_7408695_ea0f42d2.webp',
-  bridgeTrainsSide: '/assets/aistudio/skynews-prague-train_7408693_a0838e38.webp',
-  stretcherUnderBridge: '/assets/aistudio/skynews-train-prague_7408691_00efb5d1.webp',
-  cabRedSignal: '/assets/aistudio/image_86a7b8f6.png',
-  pragueMainStation: '/assets/aistudio/image_99f4a42f.png',
-  prahaLibenStation: '/assets/aistudio/image_caba749a.png',
-  aerialViaductVitkov: '/assets/aistudio/image_58b36378.png',
-  aerialStationThroat: '/assets/aistudio/image_bbaae84f.png',
-  aerialThroatTrains: '/assets/aistudio/image_ecc8cc48.png',
-  cityElephantCurve: '/assets/aistudio/image_438dc882.png',
-} as const;
+export const SITE = {
+  url: 'https://prague-train-collision.pages.dev',
+  title: 'Prague train collision: it left on red · Nicholas Kave',
+  description: 'Two trains met head-on in Prague on 17 November 2026 and 46 people were hurt. Scroll through about half a minute, and see what might have stopped it.',
+  author: 'Nicholas Kave',
+  video: { label: 'Watch the video by Unfold that this story draws on', url: 'https://www.youtube.com/watch?v=faEnel54t_0' },
+  published: '2026-11-17',
+  modified: '2026-12-30',
+};
 
-export const SCENE_VIDEOS = [
-  {
-    id: 'clip-scene',
-    title: 'Seifertova Viaduct Crash Site',
-    caption: 'Crushed CityElefant and RegioFox front ends above Seifertova Street.',
-    src: '/assets/aistudio/prague-scene_85081bf5.mp4',
-    poster: EDITORIAL_IMAGES.crashCloseUp,
+export const HERO = {
+  heading: ['The signal was red.', 'The train left.'],
+  deck: 'Prague, 17 November 2026. Two trains collided. 46 people were hurt, nobody died.',
+  by: 'By Nicholas Kave',
+  scroll: 'Scroll to move time',
+  note: 'Drawing, not to scale',
+  alt: 'Drawing: platform 7 seen from behind the train; past the red signal the tracks run on to the bridge.',
+};
+
+/** About half a minute. `at` is the place on the scroll (see components/scene/shots.js); `still` the picture for a page that doesn't move. */
+export const CRASH = {
+  heading: 'About half a minute, from 7:19:32',
+  beats: [
+    { at: 1, clock: 'before', standing: 'confirmed', text: 'A CityElefant waits at platform 7 of Prague Main Station. Its signal is red: do not leave.', src: [1], alt: 'Drawing: a white double-deck train stands at the platform; ahead of it a signal shows red.', labels: ['a'] },
+    { at: 2, clock: '7:19:32', standing: 'confirmed', text: 'It starts to move, past the red signal.', src: [1, 9], alt: 'Drawing: the front of the train passes the red signal. The track behind the signal turns red under it.', labels: [] },
+    { at: 3, clock: '7:19', standing: 'confirmed', text: 'A red signal is only a light. The old safety system here checks that the driver is awake. It does not brake for red.', src: [5, 9], alt: 'Drawing: close to the red signal, the train slides by behind it.', labels: [] },
+    { at: 4, clock: '7:19', standing: 'confirmed', text: 'It forces its way through the points, where two tracks join, and damages them. Next: the viaduct.', src: [11], alt: 'Drawing: seen from the front, the train rolls over the place where two tracks join, marked with a red ring.', labels: ['points'] },
+    { at: 5, clock: '7:19', standing: 'confirmed', text: 'Coming the other way, through the Vítkov tunnels: a RegioFox from Mladá Boleslav.', src: [1, 3], alt: 'Drawing: from above, a second train comes round the curve towards the first one.', labels: ['a', 'b'] },
+    { at: 6, clock: '7:19', standing: 'reported', text: 'The curve hides the CityElefant. From the RegioFox it can be seen only at the last moment.', src: [10, 12], alt: 'Drawing: a dashed line runs from the second train towards the first and ends at a house inside the curve. The house is a stand-in; reports name only the curve.', labels: ['sight', 'house'] },
+    { at: 7, clock: '7:19', standing: 'confirmed', text: 'Dispatch sends a stop by radio. It brakes every train in range by itself. When exactly is not known.', src: [3, 4], alt: 'Drawing: the two trains on the bridge, a short stretch of track between them.', labels: ['stopA', 'stopB'] },
+    { at: 9, clock: 'about 7:20', standing: 'confirmed', text: 'At about 7:20 they still collide, on the bridge above Seifertova Street. Neither train leaves the rails.', src: [3, 20], alt: '', labels: [] },
+  ] as { at: number; clock: string; standing: Standing; text: string; src: number[]; alt: string; labels: string[] }[],
+  photo: { name: 'bridge', alt: 'Photo: two trains stand front to front on a railway bridge. Below it fire engines and ambulances with blue lights fill the wet street.', caption: 'Prague, 17 November 2026. Photo from the scene', w: 1024, h: 768 },
+  labels: { a: 'CityElefant, Os 9409', b: 'RegioFox, Os 9507', points: 'Points', sight: 'Line of sight', house: 'House: a stand-in, not reported', stopA: 'Radio stop', stopB: 'Radio stop' } as Record<string, string>,
+};
+
+/** A statement in one of the lists the reader opens. */
+export type Note = { standing: Standing; text: string; src: number[] };
+
+export const AFTER = {
+  heading: '46 people were hurt. Nobody died.',
+  look: { text: 'The same bridge, that morning.', scroll: 'Scroll to look around.', caption: 'Film from the scene, shortened', alt: 'Film: the camera turns from the two crushed fronts along the red and white train to firefighters beside the track; after a cut, over a fence to the street, where ambulances and fire engines wait.' },
+  groups: [
+    { n: 4, label: 'seriously', note: 'among them both drivers', look: 'serious' },
+    { n: 12, label: 'moderately', look: 'moderate' },
+    { n: 30, label: 'lightly', look: 'light' },
+  ],
+  people: '10 ambulance crews and 4 doctors’ crews came. Five hospitals treated the injured. 16 of the 46 were foreigners.',
+  src: [3, 15, 23],
+  rescue: { name: 'rescue', alt: 'Photo: the red and white train on the bridge, rescuers along the railing, orange stretchers standing upright beside them.', caption: 'Prague, 17 November 2026. Photo: Sky News, cropped', w: 1240, h: 278 },
+  films: {
+    label: 'Two more films, one with a person on a stretcher',
+    note: 'Nobody who was hurt can be recognised.',
+    items: [
+      { name: 'carry', w: 360, h: 640, show: 300, caption: 'Police officers carry a person on a stretcher past the two trains.', label: 'Film from the scene, shortened', alt: 'Film, 4 seconds, with sound: police officers walk past the crushed train fronts and carry an orange stretcher. Legs and straps are in the picture, not the face of the person on it.' },
+      { name: 'care', w: 368, h: 396, show: 368, caption: 'Rescuers stand and kneel close together beside the RegioFox.', label: 'Film from the scene, shortened and cropped', alt: 'Film, 3 seconds, with sound: behind a fence, many rescuers in yellow jackets and helmets stand and kneel beside the train. A gold rescue blanket lies between them. The people they treat are not in the picture.' },
+    ],
   },
-  {
-    id: 'clip-rescue',
-    title: 'Viaduct Stretcher Evacuation',
-    caption: 'Rescue crews evacuating an injured passenger past collided units.',
-    src: '/assets/aistudio/prague-rescue_015944e5.mp4',
-    poster: EDITORIAL_IMAGES.stretcherUnderBridge,
+  later: 'Trains ran again by 12:38. The damage: more than 16 million crowns, about 650,000 euros.',
+  laterSrc: [20, 21, 23],
+  more: {
+    label: 'More about that day',
+    items: [
+      { standing: 'reported', text: 'Witnesses said that people fell out of their seats and that some were bleeding.', src: [14] },
+      { standing: 'reported', text: 'A spokesman for the ambulance service said that several of the seriously hurt were at risk of their vital functions failing.', src: [15] },
+      { standing: 'confirmed', text: 'Czech Railways apologised to the passengers and explained how to claim for injuries and lost property.', src: [4] },
+    ] as Note[],
   },
-  {
-    id: 'clip-triage',
-    title: 'On-Track Triage Beside RegioFox',
-    caption: 'Medics and firefighters assisting passengers alongside Os 9507.',
-    src: '/assets/aistudio/prague-triage_9a9610bf.mp4',
-    poster: EDITORIAL_IMAGES.bridgeWideEmergency,
-  },
-] as const;
+  quote: { text: 'We can thank God it didn’t hit more tragically.', by: 'Ivan Bednárik, transport minister', src: [3] },
+};
 
-export const SITE_META = {
-  title: 'PRAGUE TRAIN COLLISION: The Untold Stories Our Railways · By Nicholas Kave',
-  description:
-    'A video by ‘Unfold’ based on statements from the Czech Rail Safety Inspectorate, the Transport Ministry, Czech Railways, and infrastructure manager Správa železnic, and on reporting by ČT24, Zdopravy, caesair, and Hospodářské noviny.',
-  brandWordmark: 'PRAGUE TRAIN COLLISION',
-  ctaLabel: 'Read Timeline',
-  ctaHref: '#timeline',
-  navLinks: [
-    { label: 'Story', href: '#story' },
-    { label: 'Timeline', href: '#timeline' },
-    { label: 'Cause', href: '#cause' },
-    { label: 'Comparisons', href: '#comparisons' },
-    { label: 'Sources', href: '#sources' },
+/** One choice. `steps` say what is happening from a point in time on (0..1); the last word, `text`, comes at `shows`. */
+export type Option = { id: 'was' | 'consent' | 'etcs'; name: string; standing: Standing; steps: [number, string][]; shows: number; text: string; src: number[]; alt: string };
+export const WHATIF = {
+  heading: 'What might have stopped it?',
+  etcs: { text: 'ETCS is a system that brakes a train by itself before a red signal.', src: [5] },
+  intro: 'Choose one, and watch.',
+  legend: 'What is in place',
+  time: 'Time',
+  from: '7:19:32', to: 'about 7:20',
+  play: 'Play', pause: 'Pause',
+  options: [
+    { id: 'was', name: 'As it was', standing: 'confirmed', steps: [[0, 'The signal is red. The train waits.'], [0.02, 'It leaves. The driver check does not brake.'], [0.55, 'The other train is coming.'], [0.86, 'The radio stop goes out.']], shows: 0.985,
+      text: 'Neither the driver check nor the radio stop prevented it.', src: [3, 9], alt: 'Drawing: a red trail from the signal to the bridge, where the two trains stand front to front.' },
+    { id: 'consent', name: 'A second person', standing: 'unknown', steps: [[0, 'Someone else must agree before the train leaves.'], [0.1, 'Would the second person have said no? Then it stays.'], [0.5, 'Or would the train have left all the same?']], shows: 0.9,
+      text: 'No source says. The rail inspectorate proposes this check; it is not in force.', src: [2, 7], alt: 'Drawing: a person stands on the platform. The train is shown twice, as an outline: once still at the platform, once on the bridge. Which it would have been is not known.' },
+    { id: 'etcs', name: 'ETCS', standing: 'reported', steps: [[0, 'ETCS is on the track and on the train.'], [0.02, 'The train starts to move.'], [0.16, 'ETCS brakes it before the red signal.'], [0.5, 'The other train comes in.']], shows: 0.9,
+      text: 'With ETCS, the crash would almost certainly not have happened, reports Zdopravy.', src: [7], alt: 'Drawing: with ETCS on the track and on the train, the train stands before the red signal. The other train passes.' },
+  ] as Option[],
+  labels: { kit: 'ETCS on the track', kitTrain: 'ETCS on the train', person: 'A second person', stay: 'It stays?', leave: 'It leaves?', contact: 'They met here' } as Record<string, string>,
+};
+
+export const GAP = {
+  heading: 'ETCS ends before the main station',
+  here: { name: 'liben', alt: 'Photo: a blue and white train at the platforms of Praha-Libeň.', title: 'Praha-Libeň', text: 'ETCS ends here.', caption: 'Another day', w: 1024, h: 618 },
+  there: { name: 'station', alt: 'Photo: the empty platforms and glass hall of Prague Main Station.', title: 'Main station', text: 'Planned for 2029. This train, unit 471.011, had none on board either.', caption: 'Another day', w: 1280, h: 773 },
+  src: [5, 9],
+};
+
+export const FIELD = {
+  heading: '177 times in 2025, a train passed a stop signal',
+  beats: [
+    { at: 1, standing: 'confirmed', text: 'Without permission, about once every two days.', src: [17], alt: 'Drawing: a field of 177 signals, all red.' },
+    { at: 2, standing: 'confirmed', text: '70 of them at departure, as in Prague.', src: [2], alt: 'Drawing: 70 of the signals stay red in front; the other 107 stand dark behind them.' },
+    { at: 3, standing: 'confirmed', text: 'On lines run purely under ETCS: none.', src: [16], alt: 'Drawing: two empty tracks with ETCS plates between the rails and no red signal.' },
+  ] as { at: number; standing: Standing; text: string; src: number[]; alt: string }[],
+};
+
+export const EARLIER = {
+  heading: 'Five earlier crashes in Czechia, the same gap',
+  text: 'In each, ETCS was missing or not yet active.',
+  standing: 'reported' as Standing, src: [33, 34, 35, 36, 37],
+  rows: [
+    { date: '4 Aug 2021', iso: '2021-08-04', place: 'Milavče', result: '3 killed', note: 'about 77 km/h', src: [36, 37] },
+    { date: '24 May 2024', iso: '2024-05-24', place: 'Prague Vinohrady', result: '3 hurt', note: 'damage 100 million crowns', src: [] },
+    { date: '5 Jun 2024', iso: '2024-06-05', place: 'Pardubice', result: '4 killed', note: '', src: [35] },
+    { date: '18 Sep 2024', iso: '2024-09-18', place: 'Approach to Prague', result: '35 hurt', note: '', src: [] },
+    { date: '20 Nov 2025', iso: '2025-11-20', place: 'Zliv / Dívčice', result: '40+ hurt', note: '', src: [33, 34] },
+  ],
+  voices: [
+    { standing: 'reported', text: 'After Zliv, an official of the track operator said: with ETCS on that line, it would not have happened.', src: [5] },
+    { standing: 'reported', text: 'After Milavče, the minister of the time said: no safety device can prevent all collisions.', src: [] },
+  ] as Note[],
+  spain: {
+    heading: 'In Spain in 2026: crashes with other causes',
+    text: 'They prove nothing about ETCS.',
+    opinion: 'The author’s own conclusion from Toledo: protection is not infallible.',
+    rows: [
+      { date: '28 Oct 2026', what: 'Toledo', result: 'dozens killed', note: 'A high-speed line. The signalling computer had failed. A train hit another from behind under manual clearance.', src: [28, 21, 29] },
+      { date: '18 Jan 2026', what: 'Adamuz', result: '', note: 'Train derailments', src: [30] },
+      { date: '2026', what: 'Gelida', result: '', note: 'Train derailment', src: [31] },
+      { date: '4 Nov 2026', what: 'Runaway wagons', result: '', note: 'They hit a Renfe train.', src: [32] },
+    ],
+  },
+  more: {
+    label: 'More about red signals',
+    items: [
+      { standing: 'confirmed', text: 'In 2024, trains passed a stop signal 178 times, one more than in 2025.', src: [17] },
+      { standing: 'confirmed', text: 'The rail inspectorate counts almost 600 stop signals passed at departure over the decades.', src: [2, 7] },
+      { standing: 'reported', text: 'The minister said that the government’s rail safety commission had dealt with this exact problem the week before.', src: [19] },
+      { standing: 'confirmed', text: 'Units of the type that left platform 7 leave service in 2029.', src: [4] },
+    ] as Note[],
+  },
+  head: ['Date', 'Place', 'People'],
+};
+
+export const OPEN = {
+  heading: 'Why the train left is not known',
+  text: 'Human error or a technical fault: police and the rail inspectorate are looking into it. Findings are expected within months. Nobody has been found at fault.',
+  alt: 'Drawing: platform 7 again. The signal is red; the train beside it is only an outline.',
+  tests: 'Both drivers tested negative for alcohol.',
+  src: [2, 3, 24],
+};
+
+export const FOOTER = {
+  heading: 'Background',
+  note: 'The story ends here. What follows is for those who want to know more.',
+  groups: { crash: 'That day', signals: 'Red signals and ETCS', others: 'Other crashes', place: 'The place', page: 'This page' },
+  goal: { label: 'The country’s goal for ETCS', text: 'The goal for this decade was cut, because of cost.', from: 4800, to: 730, fromLabel: '4,800 km', toLabel: 'about 730 km', standing: 'reported' as Standing, src: [18] },
+  history: { label: 'The station and the tracks', station: 'Prague Main Station opened in 1871. Its Art Nouveau building is from 1901 to 1909, by Josef Fanta.', src: [39] },
+  textLabel: 'The story as plain text',
+  sourcesLabel: 'All sources',
+  sourcesNote: 'Sources without a link were quoted in the video by Unfold. We know no source for what the minister said in 2021, nor for ETCS in the crashes at Vinohrady and on the approach to Prague.',
+  drawingLabel: 'How the drawing was made',
+  drawing: [
+    'The place follows aerial views and the trains follow photographs. The order of events is as officials gave it. Distances, speeds and the seconds after 7:19:32 are not known, so the drawing is not to scale. The house inside the curve is a stand-in for what hid the train: reports name only the curve. One journalist assumes the RegioFox did about 50 km/h.',
+    'At the bridge the drawing stands where the photographer stood, so that the photo can take its place.',
+  ],
+  place: { name: 'place', alt: 'Aerial view: tracks run from the main station over a bridge and curve towards Vítkov hill.', caption: 'The place on Google Earth, not the event. The New Connection, the viaducts and tunnels between the main station and Libeň, was completed in 2008.', src: [40, 41], w: 1130, h: 610 },
+  points: { name: 'points', alt: 'Aerial view: where the platforms end, many tracks come together over points and curve away behind houses. A blue train stands on one of them.', caption: 'Where the platforms end: the points and the curve. Google Earth, not the event; the train has nothing to do with it.', w: 1390, h: 611 },
+  credit: 'By Nicholas Kave, drawing on a video by Unfold. Sky News photos: © Sky News. The photographers of the other pictures from the scene are not known to us.',
+  toolsLabel: 'Made with',
+  tools: [
+    { name: 'Google Earth', url: 'https://earth.google.com/' }, { name: 'Google AI Studio', url: 'https://aistudio.google.com/' }, { name: 'Google Stitch', url: 'https://stitch.google.com/' },
+    { name: 'Gemini', url: 'https://gemini.google.com/' }, { name: 'Claude', url: 'https://claude.ai/' },
   ],
 };
 
-export interface HeroSlide {
-  id: string;
-  indexLabel: string;
-  label: string;
-  headline: string;
-  caption: string;
-  telemetryNote: string;
-  image: MediaImage;
-  imageAlt: string;
-}
-
-export const HERO_CHROME = {
-  extractTitle: 'PRAGUE TRAIN COLLISION · By Nicholas Kave',
-  extractDate: '17 Nov · 07:19',
-  extractCredit: 'Video by ‘Unfold’',
-  extractRightSuffix: 'Press P for parallax',
-};
-
-export const HERO_SLIDES: HeroSlide[] = [
-  {
-    id: 'slide-1',
-    indexLabel: '01 / 05',
-    label: '17 Nov · Platform 7 · By Nicholas Kave',
-    headline: 'Prague Collision',
-    caption:
-      'Investigation by ‘Unfold’ citing Rail Safety Inspectorate, Transport Ministry, Czech Railways, and Správa železnic.',
-    telemetryNote: '07:19 · Red signal',
-    image: EDITORIAL_IMAGES.bridgeWideEmergency,
-    imageAlt:
-      'CityElefant and RegioFox trains stopped nose-to-nose on the viaduct bridge above Seifertova Street with emergency crews below',
-  },
-  {
-    id: 'slide-2',
-    indexLabel: '02 / 05',
-    label: '07:19:32 · Departure Signal',
-    headline: 'Red Signal',
-    caption:
-      'Webcam footage shows Os 9409 leaving past red at 7:19:32, forcing points onto the viaduct.',
-    telemetryNote: 'Os 9409 · Unit 471.011',
-    image: EDITORIAL_IMAGES.cabRedSignal,
-    imageAlt:
-      'View from inside a locomotive cab facing a red signal aspect on the track ahead',
-  },
-  {
-    id: 'slide-3',
-    indexLabel: '03 / 05',
-    label: 'Dispatch · General Stop',
-    headline: 'General Stop',
-    caption:
-      'Central dispatch issues a general stop radio command, braking every train in range.',
-    telemetryNote: 'Os 9507 · RegioFox',
-    image: EDITORIAL_IMAGES.bridgeTrainsSide,
-    imageAlt:
-      'Side view of the collided České dráhy CityElefant and RegioFox units on the railway bridge above Prague',
-  },
-  {
-    id: 'slide-4',
-    indexLabel: '04 / 05',
-    label: '~07:20 · Seifertova Bridge',
-    headline: '46 Injured',
-    caption:
-      'Head-on crash above Seifertova Street leaves 46 injured, 4 seriously, with zero fatalities.',
-    telemetryNote: '4 serious · 12 moderate · 30 light',
-    image: EDITORIAL_IMAGES.stretcherUnderBridge,
-    imageAlt:
-      'Firefighters and paramedics wheeling an injured person on a stretcher beneath the railway bridge at Žižkov',
-  },
-  {
-    id: 'slide-5',
-    indexLabel: '05 / 05',
-    label: 'ETCS Gap · Main Station',
-    headline: 'Missing ETCS',
-    caption:
-      'ETCS ends at Praha-Libeň; Prague Main Station and unit 471.011 lack coverage until 2029.',
-    telemetryNote: 'Main Station ETCS: 2029',
-    image: EDITORIAL_IMAGES.prahaLibenStation,
-    imageAlt:
-      'Praha-Libeň railway station platforms and overhead catenary where ETCS coverage ends',
-  },
+/** The whole story in ordinary sentences, for those who want to read it and for machines. */
+export const SUMMARY = [
+  'On the morning of 17 November 2026 two passenger trains collided head-on in Prague. 46 people were hurt, four of them seriously, and nobody died.',
+  'At 7:19:32 a CityElefant, train Os 9409, left platform 7 of Prague Main Station although its signal was red. It damaged a set of points and reached the Žižkov viaduct, where the RegioFox Os 9507 from Mladá Boleslav was coming the other way. A radio general stop did not prevent the collision at about 7:20, above Seifertova Street.',
+  'ETCS, which brakes a train before a red signal, ends at Praha-Libeň and is planned for the main station in 2029. Czech trains passed 178 stop signals without permission in 2024 and 177 in 2025. Why this train left is still under investigation.',
 ];
 
-export interface DividerData {
-  id: string;
-  chapterNumber: string;
-  sectionName: string;
-  subtitle: string;
-  image?: MediaImage;
-  imageAlt?: string;
-  tone: 'slate' | 'navy';
-}
-
-export const SECTION_DIVIDERS: DividerData[] = [
-  {
-    id: 'div-1',
-    chapterNumber: '01',
-    sectionName: 'The New Connection',
-    subtitle: 'Main Station · U Bulhara',
-    image: EDITORIAL_IMAGES.aerialViaductVitkov,
-    imageAlt:
-      'Aerial view of Prague Main Station tracks, the New Connection viaduct, and Vítkov Hill',
-    tone: 'slate',
-  },
-  {
-    id: 'div-2',
-    chapterNumber: '02',
-    sectionName: '7:19 to 7:20',
-    subtitle: 'Os 9409 & Os 9507',
-    image: EDITORIAL_IMAGES.crashCloseUp,
-    imageAlt:
-      'Close-up of the crushed front ends of the CityElefant and RegioFox trains',
-    tone: 'navy',
-  },
-  {
-    id: 'div-3',
-    chapterNumber: '03',
-    sectionName: 'Past Collisions',
-    subtitle: 'Czechia & Spain',
-    image: EDITORIAL_IMAGES.cityElephantCurve,
-    imageAlt:
-      'CityElefant double-deck train and rescue crews along a curved Czech railway line',
-    tone: 'slate',
-  },
+/** What the summary leaves out, in the same plain words: under it on the page, and in llms.txt. */
+export const SUMMARY_MORE = [
+  'The train that left was unit 471.011 and had no ETCS on board. An older system, LS, checks that the driver is awake; it does not brake for a red signal. According to media reports the curve hid the CityElefant from the RegioFox until the last moment. The exact second of the collision, the distances and the speeds are not known; one journalist assumed about 50 km/h for the RegioFox. Both drivers were among the seriously hurt and tested negative for alcohol.',
+  'Of the 46 people hurt, 4 were hurt seriously, 12 moderately and 30 lightly; 16 were foreigners. 10 ambulance crews and 4 doctors’ crews came, and five hospitals treated the injured. Trains ran again by 12:38. The damage is more than 16 million crowns, about 650,000 euros. Czech Railways apologised and explained how to claim for injuries and lost property.',
+  '70 of the 177 stop signals in 2025 were passed at departure, and almost 600 over the decades. On lines run purely under ETCS there were none in 2025. The inspectorate has proposed that a second person must agree before a departure; the rule is not in force. Zdopravy reports that with ETCS this crash would almost certainly not have happened. After the crash near Zliv in 2025 an official of the track operator said that it would not have happened with ETCS on that line; after the one at Milavče in 2021 the minister of the time said that no safety device can prevent all collisions.',
+  'Crashes in Spain in 2026 had other causes and prove nothing about ETCS. At Toledo, on a high-speed line, dozens were killed on 28 October 2026: the signalling computer had failed, and a train hit another from behind under manual clearance. Reports from Spain in 2026 also name derailments at Adamuz (18 January) and Gelida, and runaway wagons that hit a Renfe train in November.',
 ];
 
-export interface StorySectionContent {
-  kicker: string;
-  heading: string;
-  metaLeft: string;
-  metaRight: string;
-  subSections: {
-    id: string;
-    subheading: string;
-    paragraphs: { text: string; sourceRefs?: number[] }[];
-  }[];
-}
+export const NOT_FOUND = { title: 'Page not found', text: 'There is only one page here: the story of the Prague train collision.', link: 'Go to the story' };
 
-export const STORY_CONTENT: StorySectionContent = {
-  kicker: 'Report · By Nicholas Kave',
-  heading: 'PRAGUE TRAIN COLLISION: The Untold Stories Our Railways',
-  metaLeft: '17 Nov · 07:19',
-  metaRight: 'Main Station – U Bulhara',
-  subSections: [
-    {
-      id: 'sub-opening',
-      subheading: 'Platform 7 to U Bulhara',
-      paragraphs: [
-        {
-          text: "At 7:19 on 17th November, webcam footage catches CityElefant Os 9409 (471.011) at Prague Main Station platform 7 departing past red at 7:19:32, forcing points onto the Žižkov viaduct.",
-          sourceRefs: [1, 9, 11],
-        },
-        {
-          text: "Inbound through Vítkov tunnels comes RegioFox Os 9507 from Mladá Boleslav, hidden around the curve until the last moment. Dispatch triggers a general stop command, yet both units collide head-on at 7:20 above Seifertova Street (~50 km/h est.).",
-          sourceRefs: [3, 10, 12, 13],
-        },
-        {
-          text: "Neither train derails; 46 people are injured—4 seriously (including both alcohol-negative drivers), 12 moderately, 30 lightly, with 16 foreigners—across five hospitals, and nobody dies. Traffic resumes at 12:38; damage tops 16M crowns (€650,000).",
-          sourceRefs: [14, 15, 20, 21],
-        },
-      ],
-    },
-    {
-      id: 'sub-ls-etcs',
-      subheading: 'LS Vigilance & Missing ETCS',
-      paragraphs: [
-        {
-          text: "Legacy LS checks driver alertness without supervising braking, whereas pure-ETCS lines recorded zero signal passings in 2025. Yet ETCS ends at Praha-Libeň; the main station and 471.011 await 2029.",
-          sourceRefs: [3, 5, 7, 9, 16],
-        },
-        {
-          text: "Amid 178 signal passings in 2024 and 177 in 2025—70 at departures without crew checks—CEO lenker hamplevar apologised as police and inspectors probe human or technical fault.",
-          sourceRefs: [2, 4, 17],
-        },
-      ],
-    },
-  ],
-};
-
-export interface StoryClusterPlate {
-  id: string;
-  plateNumber: string;
-  title: string;
-  location: string;
-  summary: string;
-  frames: {
-    image: MediaImage;
-    alt: string;
-    caption: string;
-    aspect: 'wide' | 'tall' | 'square';
-  }[];
-}
-
-export const STORY_CLUSTERS: StoryClusterPlate[] = [
-  {
-    id: 'cluster-corridor',
-    plateNumber: 'Plate I',
-    title: 'Main Station to U Bulhara',
-    location: 'Žižkov viaduct',
-    summary: '2008 New Connection links Main Station to Seifertova Street.',
-    frames: [
-      {
-        image: EDITORIAL_IMAGES.pragueMainStation,
-        alt: "Prague's main station platforms and historic Art Nouveau building",
-        caption: 'Main Station (1871).',
-        aspect: 'wide',
-      },
-      {
-        image: EDITORIAL_IMAGES.aerialViaductVitkov,
-        alt: 'Aerial view of the New Connection viaduct running from Prague main station toward Vítkov Hill',
-        caption: 'Viaduct toward Vítkov.',
-        aspect: 'tall',
-      },
-      {
-        image: EDITORIAL_IMAGES.aerialStationThroat,
-        alt: 'Aerial view of the curved track throat exiting Prague main station',
-        caption: 'Station throat.',
-        aspect: 'square',
-      },
-    ],
-  },
-  {
-    id: 'cluster-units',
-    plateNumber: 'Plate II',
-    title: 'Os 9409 & Os 9507',
-    location: 'Platform 7 & Vítkov',
-    summary: 'CityElefant 471.011 lacked ETCS; RegioFox Os 9507 arrived inbound.',
-    frames: [
-      {
-        image: EDITORIAL_IMAGES.crashCloseUp,
-        alt: 'Close-up of the collided CityElefant and RegioFox front ends on the viaduct',
-        caption: 'Crushed cabs.',
-        aspect: 'wide',
-      },
-      {
-        image: EDITORIAL_IMAGES.cabRedSignal,
-        alt: 'Locomotive cab desk facing a red signal ahead',
-        caption: 'Red departure signal.',
-        aspect: 'tall',
-      },
-      {
-        image: EDITORIAL_IMAGES.bridgeTrainsSide,
-        alt: 'Both České dráhy trains resting on the bridge above Seifertova Street',
-        caption: 'Seifertova bridge.',
-        aspect: 'square',
-      },
-    ],
-  },
-  {
-    id: 'cluster-etcs',
-    plateNumber: 'Plate III',
-    title: 'Praha-Libeň & 2029',
-    location: 'Prague throat',
-    summary: 'ETCS ends at Praha-Libeň until 2029.',
-    frames: [
-      {
-        image: EDITORIAL_IMAGES.prahaLibenStation,
-        alt: 'Praha-Libeň railway station platforms where ETCS ends',
-        caption: 'Praha-Libeň boundary.',
-        aspect: 'wide',
-      },
-      {
-        image: EDITORIAL_IMAGES.aerialStationThroat,
-        alt: 'Throat of tracks crossed by Os 9409 leaving Prague main station',
-        caption: 'Unequipped throat.',
-        aspect: 'tall',
-      },
-      {
-        image: EDITORIAL_IMAGES.stretcherUnderBridge,
-        alt: 'Rescue crews evacuating an injured passenger beneath the viaduct bridge',
-        caption: 'Bridge evacuation.',
-        aspect: 'square',
-      },
-    ],
-  },
+export type Source = { n: number; who: string; when: string; what: string; kind: 'official' | 'media'; url?: string };
+export const SOURCE_KINDS = { official: 'Officials', media: 'Media' } as const;
+/** `n` is the address of a source (#source-N), as on the first version of the page: old links still land. Readers see `sourceNumber`. */
+export const SOURCES: Source[] = [
+  { n: 1, who: 'Station webcam', when: '17 Nov 2026', what: 'Live footage of platform 7: the departure signal at red, Os 9409 starting to move at 7:19:32. Held by the inspectorate.', kind: 'official' },
+  { n: 2, who: 'Rail Safety Inspectorate', when: '2025–2026', what: 'The investigation; 70 stop signals passed at departure in 2025, almost 600 over the decades; the proposed check before departure.', kind: 'official' },
+  { n: 3, who: 'Transport Ministry, minister Ivan Bednárik', when: '17 Nov 2026', what: 'The radio general stop, the quote on this page, findings expected within months.', kind: 'official' },
+  { n: 4, who: 'Czech Railways (České dráhy)', when: '17 Nov 2026', what: 'Statements by the head of Czech Railways: the general stop, the apology, claims for injuries and lost property, units of this type in service until 2029.', kind: 'official' },
+  { n: 5, who: 'Správa železnic, the track operator', when: '2025–2029', what: 'ETCS ends at Praha-Libeň; the main station is planned for 2029. Its statement after Zliv / Dívčice.', kind: 'official' },
+  { n: 6, who: 'ČT24', when: 'Nov 2026', what: 'Statements after the safety commission met. In Czech.', kind: 'media', url: 'https://ct24.ceskatelevize.cz/clanek/domaci/vyjadreni-po-jednani-bezpecnostni-komise-ke-srazce-vlaku-v-praze-379783' },
+  { n: 7, who: 'Zdopravy.cz', when: 'Nov 2026', what: 'Reporting on ETCS, on the proposed check before departure and on signals passed over the decades.', kind: 'media' },
+  { n: 9, who: 'Hospodářské noviny', when: '17 Nov 2026', what: 'The webcam time, the missing ETCS on board, the plan for 2029.', kind: 'media' },
+  { n: 10, who: 'Novinky.cz', when: '17 Nov 2026', what: 'The curve kept the train out of the other driver’s sight until late.', kind: 'media' },
+  { n: 11, who: 'Accident report, quoted by Hospodářské noviny', when: '17 Nov 2026', what: 'The train forced its way through a set of points, damaged them and went out onto the viaduct.', kind: 'official' },
+  { n: 12, who: 'PrahaIN', when: '17 Nov 2026', what: 'The RegioFox driver saw the other train only at the last moment.', kind: 'media' },
+  { n: 13, who: 'A railway journalist, on X', when: '17 Nov 2026', what: 'Shared the webcam clip; assumes about 50 km/h for the RegioFox.', kind: 'media' },
+  { n: 14, who: 'TV Nova', when: '17 Nov 2026', what: 'What witnesses said.', kind: 'media' },
+  { n: 15, who: 'Prague Ambulance Service', when: '17 Nov 2026', what: 'The number of people hurt and how badly; the crews sent; its spokesman on the seriously hurt.', kind: 'official' },
+  { n: 16, who: 'National Audit Office', when: '2025', what: 'No stop signal passed in 2025 on lines run purely under ETCS.', kind: 'official' },
+  { n: 17, who: 'Rail authority', when: '2024–2025', what: '178 stop signals passed without permission in 2024, 177 in 2025.', kind: 'official' },
+  { n: 18, who: 'Railtech', when: '', what: 'The national ETCS target cut from 4,800 km to about 730 km because of cost.', kind: 'media' },
+  { n: 19, who: 'Ekonomický deník', when: '17 Nov 2026', what: 'The minister on the rail safety commission, which had dealt with this problem the week before.', kind: 'media' },
+  { n: 20, who: 'Sky News', when: '17 Nov 2026', what: '46 people hurt; photographs from the bridge.', kind: 'media', url: 'https://news.sky.com/story/prague-train-crash-leaves-46-people-injured-13613217' },
+  { n: 21, who: 'Euro Weekly News', when: '17 Nov 2026', what: '46 people hurt in Prague; recent rail accidents in Spain and across Europe.', kind: 'media', url: 'https://euroweeklynews.com/2026/11/17/spain-is-not-the-only-country-suffering-train-accidents-as-prague-collision-injures-46/' },
+  { n: 22, who: 'Radio Prague International', when: 'Nov 2026', what: 'The minister’s remarks, in English.', kind: 'media', url: 'https://english.radio.cz/minister-bednarik-says-human-error-likely-cause-prague-train-collision-8902883' },
+  { n: 23, who: 'Expats.cz', when: '17 Nov 2026', what: '46 people hurt, 16 of them foreigners; trains running again.', kind: 'media', url: 'https://www.expats.cz/czech-news/article/prague-train-crash-injures-46-including-16-foreigners-services-restored' },
+  { n: 24, who: 'Expats.cz', when: 'Nov 2026', what: 'The police investigation.', kind: 'media', url: 'https://www.expats.cz/czech-news/article/prague-train-crash-police-investigate-suspected-negligence-after-46-injured' },
+  { n: 25, who: 'Noviny kraje', when: '18 Nov 2026', what: 'Regional report. In Czech.', kind: 'media', url: 'https://www.novinykraje.cz/2026/11/18/u-prazskeho-hlavniho-nadrazi-se-srazily-dva-osobni-vlaky-zranilo-se-46-lidi' },
+  { n: 26, who: 'AOL News', when: 'Nov 2026', what: 'News agency report.', kind: 'media', url: 'https://www.aol.com/articles/dozens-injured-trains-collide-head-114813000.html' },
+  { n: 27, who: 'Post on X', when: 'Nov 2026', what: 'A post about the coverage and footage of the collision.', kind: 'media', url: 'https://twitter.com/i/status/2122582646341370310' },
+  { n: 28, who: 'Wikipedia', when: '28 Oct 2026', what: 'The Toledo collision, Spain.', kind: 'media', url: 'https://en.wikipedia.org/wiki/2026_Toledo_train_collision' },
+  { n: 29, who: 'ABC News', when: '28 Oct 2026', what: 'The Toledo collision, on a high-speed line. Its address still gives the first count of people killed.', kind: 'media', url: 'https://abcnews.com/International/10-killed-train-collision-high-speed-line-spain/story?id=137633323' },
+  { n: 30, who: 'Wikipedia', when: '18 Jan 2026', what: 'The Adamuz derailments, Spain.', kind: 'media', url: 'https://en.wikipedia.org/wiki/2026_Adamuz_train_derailments' },
+  { n: 31, who: 'Wikipedia', when: '2026', what: 'The Gelida derailment, Spain.', kind: 'media', url: 'https://en.wikipedia.org/wiki/2026_Gelida_train_derailment' },
+  { n: 32, who: 'Euro Weekly News', when: '4 Nov 2026', what: 'Runaway wagons hit a Renfe train in Spain.', kind: 'media', url: 'https://euroweeklynews.com/2026/11/04/another-rail-scare-in-spain-as-three-runaway-wagons-crash-into-renfe-train/' },
+  { n: 33, who: 'Wikipedia', when: '20 Nov 2025', what: 'The Zliv / Dívčice collision.', kind: 'media', url: 'https://en.wikipedia.org/wiki/2025_D%C3%ADv%C4%8Dice_train_collision' },
+  { n: 34, who: 'Euronews', when: '20 Nov 2025', what: 'The Zliv / Dívčice collision.', kind: 'media', url: 'https://www.euronews.com/2025/11/20/dozens-injured-after-two-trains-collide-in-czech-republic' },
+  { n: 35, who: 'Gulf News', when: 'Jun 2024', what: 'The Pardubice collision.', kind: 'media', url: 'https://gulfnews.com/amp/world/europe/four-dead-over-20-injured-in-czech-train-crash-1.102985463' },
+  { n: 36, who: 'Wikipedia', when: '4 Aug 2021', what: 'The Milavče collision.', kind: 'media', url: 'https://en.wikipedia.org/wiki/Milav%C4%8De_train_crash' },
+  { n: 37, who: 'The Irish Times', when: '4 Aug 2021', what: 'The Milavče collision.', kind: 'media', url: 'https://www.irishtimes.com/news/world/europe/three-killed-and-seven-seriously-injured-in-czech-republic-train-crash-1.4638686' },
+  { n: 39, who: 'Prague City Tourism', when: '', what: 'The main station: opened in 1871, the present building from 1901 to 1909 by Josef Fanta.', kind: 'official', url: 'https://prague.eu/en/objevujte/prague-main-railway-station-praha-hlavni-nadrazi/' },
+  { n: 40, who: 'Structurae', when: '', what: 'The New Connection, completed in 2008.', kind: 'media', url: 'https://structurae.net/structures/prague-rail-connection' },
+  { n: 41, who: 'Wikipedia', when: '', what: 'Nové spojení, the New Connection.', kind: 'media', url: 'https://en.wikipedia.org/wiki/Nov%C3%A9_spojen%C3%AD' },
 ];
 
-export interface PullQuote {
-  id: string;
-  quote: string;
-  isDirectQuotation: boolean;
-  attribution: string;
-  role: string;
-  documentRef: string;
-}
-
-export const PULL_QUOTES: PullQuote[] = [
-  {
-    id: 'quote-1',
-    quote: 'we can thank God it didn’t hit more tragically',
-    isDirectQuotation: true,
-    attribution: 'Ivan Bednárik',
-    role: 'Transport Minister',
-    documentRef: 'Direct quote',
-  },
-  {
-    id: 'quote-2',
-    quote: 'with ETCS this would almost certainly not have happened',
-    isDirectQuotation: false,
-    attribution: 'Zdopravy',
-    role: 'Czech transport outlet',
-    documentRef: 'Reported',
-  },
-  {
-    id: 'quote-3',
-    quote:
-      'several of the seriously injured are at risk of their vital functions failing',
-    isDirectQuotation: false,
-    attribution: 'Karel Kirs',
-    role: 'Prague Ambulance Service',
-    documentRef: 'Reported',
-  },
-  {
-    id: 'quote-4',
-    quote:
-      'if ETCS had been installed on that line the accident would not have happened',
-    isDirectQuotation: false,
-    attribution: 'Správa železnic official',
-    role: 'On 20 Nov 2025 Zliv crash',
-    documentRef: 'Reported',
-  },
-  {
-    id: 'quote-5',
-    quote: 'no safety device can prevent 100% of collisions',
-    isDirectQuotation: false,
-    attribution: 'Czech Minister (2021)',
-    role: 'After Milavče collision',
-    documentRef: 'Reported',
-  },
-];
-
-export const INJURED_PANEL = {
-  kicker: 'Casualties',
-  heading: '46 injured',
-  description:
-    '4 serious (both drivers, alcohol-negative), 12 moderate, 30 light; 16 foreign nationals across 5 hospitals. 0 deaths.',
-  stats: [
-    { value: '46', label: 'Injured', accent: true },
-    { value: '4', label: 'Serious', accent: false },
-    { value: '12 / 30', label: 'Mod / Light', accent: false },
-    { value: '0', label: 'Deaths', accent: false },
-  ],
-  references: [
-    {
-      label: 'Sky News',
-      url: 'https://news.sky.com/story/prague-train-crash-leaves-46-people-injured-13613217',
-    },
-    {
-      label: 'Euro Weekly',
-      url: 'https://euroweeklynews.com/2026/11/17/spain-is-not-the-only-country-suffering-train-accidents-as-prague-collision-injures-46/',
-    },
-  ],
-};
-
-export interface VideoBrief {
-  id: string;
-  title: string;
-  duration: string;
-  category: string;
-  summary: string;
-  youtubeId?: string;
-  youtubeUrl?: string;
-  image: MediaImage;
-  transcriptSteps: { time: string; note: string }[];
-}
-
-export const VIDEO_SECTION_COPY = {
-  kicker: 'Footage',
-  heading: 'Unfold Documentary & Scene Clips',
-  deckTitle: 'Scene Plates',
-};
-
-export const VIDEO_BRIEFS: VideoBrief[] = [
-  {
-    id: 'vid-unfold',
-    title: 'PRAGUE TRAIN COLLISION',
-    duration: 'YouTube',
-    category: 'Unfold',
-    summary: 'Based on official Czech rail statements.',
-    youtubeId: 'faEnel54t_0',
-    youtubeUrl: 'https://www.youtube.com/watch?v=faEnel54t_0',
-    image: EDITORIAL_IMAGES.bridgeWideEmergency,
-    transcriptSteps: [
-      {
-        time: '7:19',
-        note: 'Os 9409 waits at platform 7 before a red departure signal.',
-      },
-      {
-        time: '7:19:32',
-        note: 'Train departs against red, damaging points onto the viaduct.',
-      },
-      {
-        time: '~7:20',
-        note: 'General stop fails to prevent head-on crash above Seifertova Street.',
-      },
-      {
-        time: 'by 12:38',
-        note: '46 injured, 0 dead; traffic resumes with >16M CZK damage.',
-      },
-    ],
-  },
-];
-
-export interface ArchivalSlideItem {
-  id: string;
-  code: string;
-  title: string;
-  detail: string;
-  image: MediaImage;
-  sourceLabel?: string;
-  sourceUrl?: string;
-}
-
-export const ARCHIVAL_SLIDES: ArchivalSlideItem[] = [
-  {
-    id: 'arch-1',
-    code: '01',
-    title: 'Crushed Front Ends',
-    detail: '7:20 impact.',
-    image: EDITORIAL_IMAGES.crashCloseUp,
-    sourceLabel: 'Sky News',
-    sourceUrl:
-      'https://news.sky.com/story/prague-train-crash-leaves-46-people-injured-13613217',
-  },
-  {
-    id: 'arch-2',
-    code: '02',
-    title: 'Bridge Evacuation',
-    detail: 'Seifertova rescue.',
-    image: EDITORIAL_IMAGES.stretcherUnderBridge,
-    sourceLabel: 'Sky News',
-    sourceUrl:
-      'https://news.sky.com/story/prague-train-crash-leaves-46-people-injured-13613217',
-  },
-  {
-    id: 'arch-3',
-    code: '03',
-    title: 'Main Station',
-    detail: 'ETCS 2029.',
-    image: EDITORIAL_IMAGES.pragueMainStation,
-  },
-  {
-    id: 'arch-4',
-    code: '04',
-    title: 'Praha-Libeň',
-    detail: 'ETCS boundary.',
-    image: EDITORIAL_IMAGES.prahaLibenStation,
-  },
-];
-
-export interface TimelineStep {
-  id: string;
-  time: string;
-  kilometer: string;
-  speed: string;
-  title: string;
-  description: string;
-  systemState: string;
-  image: MediaImage;
-}
-
-export const TIMELINE_SECTION_COPY = {
-  kicker: '17 Nov',
-  heading: 'Collision Timeline',
-  rangeLabel: '07:19–12:38',
-  schematicTopLeft: 'MAIN STATION',
-  schematicTopRight: 'U BULHARA',
-};
-
-export const TIMELINE_STEPS: TimelineStep[] = [
-  {
-    id: 'tl-1',
-    time: '<07:19',
-    kilometer: 'Station & Vítkov',
-    speed: 'Inbound',
-    title: 'Converging Trains',
-    description: 'Os 9409 turns around; Os 9507 enters Vítkov.',
-    systemState: 'No ETCS on 471.011',
-    image: EDITORIAL_IMAGES.pragueMainStation,
-  },
-  {
-    id: 'tl-2',
-    time: '07:19',
-    kilometer: 'Platform 7',
-    speed: 'Stopped',
-    title: 'Red Signal',
-    description: 'Platform 7 signal shows red on webcam.',
-    systemState: 'Route unset',
-    image: EDITORIAL_IMAGES.cabRedSignal,
-  },
-  {
-    id: 'tl-3',
-    time: '07:19:32',
-    kilometer: 'Throat',
-    speed: 'Moving',
-    title: 'Leaves Past Red',
-    description: 'Os 9409 damages points onto viaduct.',
-    systemState: 'LS vigilance active',
-    image: EDITORIAL_IMAGES.aerialThroatTrains,
-  },
-  {
-    id: 'tl-4',
-    time: '>07:19:32',
-    kilometer: 'Dispatch',
-    speed: 'Braking',
-    title: 'General Stop',
-    description: 'Radio command brakes trains in range.',
-    systemState: 'Auto brake triggered',
-    image: EDITORIAL_IMAGES.aerialViaductVitkov,
-  },
-  {
-    id: 'tl-5',
-    time: '<07:20',
-    kilometer: 'Curve',
-    speed: '~50 km/h',
-    title: 'Visual Contact',
-    description: 'Os 9507 spots oncoming unit on curve.',
-    systemState: 'Emergency braking',
-    image: EDITORIAL_IMAGES.bridgeTrainsSide,
-  },
-  {
-    id: 'tl-6',
-    time: '~07:20',
-    kilometer: 'U Bulhara',
-    speed: 'Impact',
-    title: 'Head-On Crash',
-    description: '46 injured, 0 dead; cabs crushed.',
-    systemState: '46 injured · 0 dead',
-    image: EDITORIAL_IMAGES.crashCloseUp,
-  },
-  {
-    id: 'tl-7',
-    time: '12:38',
-    kilometer: '5 Hospitals',
-    speed: 'Reopened',
-    title: 'Line Reopens',
-    description: 'Services resume; damage tops 16M CZK.',
-    systemState: 'Probe ongoing',
-    image: EDITORIAL_IMAGES.bridgeWideEmergency,
-  },
-];
-
-export type CauseStatus = 'Confirmed' | 'Under investigation' | 'Status unclear';
-
-export interface CauseCard {
-  id: string;
-  number: string;
-  title: string;
-  category: string;
-  status: CauseStatus;
-  summary: string;
-  technicalDetail: string;
-  reformOutcome: string;
-}
-
-export const CAUSE_SECTION_COPY = {
-  kicker: 'Analysis',
-  heading: 'Platform 7 Gaps',
-};
-
-export const CAUSE_CARDS: CauseCard[] = [
-  {
-    id: 'cause-1',
-    number: '01',
-    title: 'Red Signal Departure',
-    category: 'Sequence',
-    status: 'Confirmed',
-    summary: 'Os 9409 left platform 7 at 7:19:32 past red, damaging points.',
-    technicalDetail: 'Route ahead unset.',
-    reformOutcome: 'Drivers alcohol-negative; footage under review.',
-  },
-  {
-    id: 'cause-2',
-    number: '02',
-    title: 'ETCS Gap to 2029',
-    category: 'Signalling',
-    status: 'Confirmed',
-    summary: 'ETCS ends at Praha-Libeň; station and 471.011 wait for 2029.',
-    technicalDetail: 'Zero SPADs on pure-ETCS lines in 2025.',
-    reformOutcome: '2029 schedule unchanged.',
-  },
-  {
-    id: 'cause-3',
-    number: '03',
-    title: 'LS Vigilance Limit',
-    category: 'Protection',
-    status: 'Confirmed',
-    summary: 'LS monitors alertness, not braking distance.',
-    technicalDetail: 'Awake drivers can still pass red.',
-    reformOutcome: 'Only ETCS stops human error.',
-  },
-  {
-    id: 'cause-4',
-    number: '04',
-    title: 'No Crew Consent Check',
-    category: 'Procedure',
-    status: 'Confirmed',
-    summary: '70 departure breaches in 2025 without crew check.',
-    technicalDetail: 'Inspectorate proposal unenacted.',
-    reformOutcome: 'Safety commission meets.',
-  },
-  {
-    id: 'cause-5',
-    number: '05',
-    title: 'Fault Attribution',
-    category: 'Inquiry',
-    status: 'Under investigation',
-    summary: 'Human error versus cab or interlocking fault unconfirmed.',
-    technicalDetail: 'Police and inspectors examine footage.',
-    reformOutcome: 'Findings expected within months.',
-  },
-];
-
-export interface ComparisonIncident {
-  id: string;
-  name: string;
-  year: string;
-  country: string;
-  fatalities: string;
-  signalingGap: string;
-  humanFactor: string;
-  safetyReform: string;
-  isPrimary?: boolean;
-  sourceLabel?: string;
-  sourceUrl?: string;
-  sourceLinks?: { label: string; url: string }[];
-}
-
-export const COMPARISONS_SECTION_COPY = {
-  kicker: 'Comparisons',
-  heading: 'Czechia & Spain SPADs',
-  lensLabels: {
-    signalingGap: 'ETCS',
-    humanFactor: 'Incident',
-    safetyReform: 'Aftermath',
-  },
-};
-
-export const COMPARISON_INCIDENTS: ComparisonIncident[] = [
-  {
-    id: 'comp-prague-main',
-    name: 'Prague / Vinohrady',
-    year: '24 May 2024',
-    country: 'Czechia',
-    fatalities: '3 hurt · 100M CZK',
-    signalingGap: 'Approach lacked ETCS.',
-    humanFactor: 'Passed stop, hit shunter.',
-    safetyReform: '6× Tuesday’s damage.',
-    isPrimary: true,
-  },
-  {
-    id: 'comp-pardubice',
-    name: 'Pardubice',
-    year: '5 Jun 2024',
-    country: 'Czechia',
-    fatalities: '4 killed',
-    signalingGap: 'ETCS not yet active.',
-    humanFactor: 'Express hit freight past red.',
-    safetyReform: '12 days after Vinohrady.',
-    sourceLinks: [
-      {
-        label: 'Gulf News',
-        url: 'https://gulfnews.com/amp/world/europe/four-dead-over-20-injured-in-czech-train-crash-1.102985463',
-      },
-    ],
-  },
-  {
-    id: 'comp-prague-millivish',
-    name: 'Milovice Approach',
-    year: '18 Sep 2024',
-    country: 'Czechia',
-    fatalities: '35 injured',
-    signalingGap: 'No station ETCS.',
-    humanFactor: 'Passed stop, rear-ended train.',
-    safetyReform: 'Same Prague corridor.',
-  },
-  {
-    id: 'comp-sliv',
-    name: 'Zliv / Dívčice',
-    year: '20 Nov 2025',
-    country: 'Czechia',
-    fatalities: '40+ hurt',
-    signalingGap: 'No ETCS installed.',
-    humanFactor: 'Head-on after stop breach.',
-    safetyReform: 'One year before Prague.',
-    sourceLinks: [
-      {
-        label: 'Wikipedia',
-        url: 'https://en.wikipedia.org/wiki/2025_D%C3%ADv%C4%8Dice_train_collision',
-      },
-      {
-        label: 'Euronews',
-        url: 'https://www.euronews.com/2025/11/20/dozens-injured-after-two-trains-collide-in-czech-republic',
-      },
-    ],
-  },
-  {
-    id: 'comp-milavce',
-    name: 'Milavče',
-    year: '4 Aug 2021',
-    country: 'Czechia',
-    fatalities: '3 killed',
-    signalingGap: 'No ETCS on line.',
-    humanFactor: 'Hit local train at ~77 km/h.',
-    safetyReform: 'ETCS target cut to 730 km.',
-    sourceLinks: [
-      {
-        label: 'Wikipedia',
-        url: 'https://en.wikipedia.org/wiki/Milav%C4%8De_train_crash',
-      },
-      {
-        label: 'Irish Times',
-        url: 'https://www.irishtimes.com/news/world/europe/three-killed-and-seven-seriously-injured-in-czech-republic-train-crash-1.4638686',
-      },
-    ],
-  },
-  {
-    id: 'comp-toledo',
-    name: 'Toledo (Spain)',
-    year: '28 Oct 2026',
-    country: 'Spain',
-    fatalities: 'Dozens killed',
-    signalingGap: 'Signalling computer failed.',
-    humanFactor: 'Rear-end under manual clearance.',
-    safetyReform: 'Protection not infallible.',
-    sourceLinks: [
-      {
-        label: 'Euro Weekly',
-        url: 'https://euroweeklynews.com/2026/11/17/spain-is-not-the-only-country-suffering-train-accidents-as-prague-collision-injures-46/',
-      },
-      {
-        label: 'Wikipedia',
-        url: 'https://en.wikipedia.org/wiki/2026_Toledo_train_collision',
-      },
-    ],
-  },
-];
-
-export interface SourceDocument {
-  id: string;
-  number: string;
-  code: string;
-  title: string;
-  institution: string;
-  year: string;
-  category: 'Official Bodies' | 'News Outlets' | 'Direct Reports';
-  summary: string;
-  url?: string;
-}
-
-export const SOURCES_SECTION_COPY = {
-  kicker: 'References',
-  heading: 'Sources & Citations',
-};
-
-export const SOURCE_DOCUMENTS: SourceDocument[] = [
-  {
-    id: 'src-1',
-    number: '[1]',
-    code: 'SOURCE 01',
-    title: 'Station Webcam',
-    institution: 'Prague Main Station',
-    year: '17 Nov',
-    category: 'Direct Reports',
-    summary:
-      'Live footage of platform 7 showing departure signal at red and Os 9409 starting to move at 7:19 and 32 seconds; held by inspectorate.',
-  },
-  {
-    id: 'src-2',
-    number: '[2]',
-    code: 'SOURCE 02',
-    title: 'Rail Safety Inspectorate',
-    institution: 'Czech Inspectorate',
-    year: '2025–26',
-    category: 'Official Bodies',
-    summary:
-      'Statements on investigation, 70 departure-signal passings at stop in 2025 (almost 600 over the decades), and formal consent-to-depart recommendation.',
-  },
-  {
-    id: 'src-3',
-    number: '[3]',
-    code: 'SOURCE 03',
-    title: 'Transport Ministry',
-    institution: 'Minister Bednárik',
-    year: '17 Nov',
-    category: 'Official Bodies',
-    summary:
-      'Statements that general stop applied brakes automatically, that ETCS alone can replace the human factor, and that findings are expected within months.',
-  },
-  {
-    id: 'src-4',
-    number: '[4]',
-    code: 'SOURCE 04',
-    title: 'Czech Railways (ČD)',
-    institution: 'CEO lenker hamplevar',
-    year: '17 Nov',
-    category: 'Official Bodies',
-    summary:
-      'Statements on general stop procedure, CEO apology to affected passengers, claims process for injuries and lost property, and 2029 unit retirement.',
-  },
-  {
-    id: 'src-5',
-    number: '[5]',
-    code: 'SOURCE 05',
-    title: 'Správa železnic',
-    institution: 'Head tomato',
-    year: '2025–29',
-    category: 'Official Bodies',
-    summary:
-      'Confirmed ETCS ends at Praha-Libeň station entrance, main station planned for 2029, and statement regarding 20 November 2025 Zliv collision.',
-  },
-  {
-    id: 'src-6',
-    number: '[6]',
-    code: 'SOURCE 06',
-    title: 'ČT24 Commission',
-    institution: 'ČT24',
-    year: 'Nov 2026',
-    category: 'News Outlets',
-    url: 'https://ct24.ceskatelevize.cz/clanek/domaci/vyjadreni-po-jednani-bezpecnostni-komise-ke-srazce-vlaku-v-praze-379783',
-    summary:
-      'ČT24 reporting on statements following the safety commission meeting regarding the Prague train collision.',
-  },
-  {
-    id: 'src-7',
-    number: '[7]',
-    code: 'SOURCE 07',
-    title: 'Zdopravy.cz',
-    institution: 'Zdopravy',
-    year: '2025',
-    category: 'News Outlets',
-    summary:
-      'Reported Rail Safety Inspectorate figures (70 in 2025, almost 600 over decades), unimplemented consent-to-depart check, and ETCS consequence line.',
-  },
-  {
-    id: 'src-8',
-    number: '[8]',
-    code: 'SOURCE 08',
-    title: 'caesair',
-    institution: 'Czech outlet',
-    year: '—',
-    category: 'News Outlets',
-    summary: 'Cited among Czech outlets on whose reporting the Unfold video is based.',
-  },
-  {
-    id: 'src-9',
-    number: '[9]',
-    code: 'SOURCE 09',
-    title: 'Hospodářské noviny',
-    institution: 'HN',
-    year: '17 Nov',
-    category: 'News Outlets',
-    summary:
-      'Reported Os 9409 turnaround schedule (7:19), webcam timestamp (7:19 and 32 seconds), absence of onboard ETCS, and 2029 plans.',
-  },
-  {
-    id: 'src-10',
-    number: '[10]',
-    code: 'SOURCE 10',
-    title: 'Novinky.cz',
-    institution: 'Novinky',
-    year: '17 Nov',
-    category: 'News Outlets',
-    summary:
-      'Reported that track curve meant the Os 9507 driver could not see a train leaving the station until very late.',
-  },
-  {
-    id: 'src-11',
-    number: '[11]',
-    code: 'SOURCE 11',
-    title: 'Accident Report (HN)',
-    institution: 'Rail Report',
-    year: '17 Nov',
-    category: 'Direct Reports',
-    summary:
-      'Stated Os 9409 forced its way through a set of points, damaging them, and headed out onto the viaduct.',
-  },
-  {
-    id: 'src-12',
-    number: '[12]',
-    code: 'SOURCE 12',
-    title: 'PrahaIN',
-    institution: 'PrahaIN',
-    year: '17 Nov',
-    category: 'News Outlets',
-    summary:
-      'Reported that the RegioFox driver saw the CityElefant coming around the curve only at the last moment.',
-  },
-  {
-    id: 'src-13',
-    number: '[13]',
-    code: 'SOURCE 13',
-    title: 'Andre riddle (X)',
-    institution: 'Journalist',
-    year: '17 Nov',
-    category: 'Direct Reports',
-    summary:
-      'Shared webcam clip on X, estimated RegioFox speed at about 50 km an hour (stated as an assumption), and wrote the RegioFox driver did nothing wrong.',
-  },
-  {
-    id: 'src-14',
-    number: '[14]',
-    code: 'SOURCE 14',
-    title: 'TV Nova',
-    institution: 'TV Nova',
-    year: '17 Nov',
-    category: 'News Outlets',
-    summary:
-      'Reported witness accounts that people fell out of their seats and that some were bleeding.',
-  },
-  {
-    id: 'src-15',
-    number: '[15]',
-    code: 'SOURCE 15',
-    title: 'Ambulance / Kirs',
-    institution: 'Prague EMS',
-    year: '17 Nov',
-    category: 'Official Bodies',
-    summary:
-      'Declared trauma plan (10 ambulance crews, 4 doctors’ crews); spokesman Karel Kirs stated several seriously injured were at risk of vital functions failing.',
-  },
-  {
-    id: 'src-16',
-    number: '[16]',
-    code: 'SOURCE 16',
-    title: 'National Audit Office',
-    institution: 'Audit Office',
-    year: '2025',
-    category: 'Official Bodies',
-    summary:
-      'Found no case of a train passing a stop signal in 2025 on lines run purely under ETCS.',
-  },
-  {
-    id: 'src-17',
-    number: '[17]',
-    code: 'SOURCE 17',
-    title: 'Rail Authority',
-    institution: 'Rail Authority',
-    year: '2024–25',
-    category: 'Official Bodies',
-    summary:
-      'Counted 178 unauthorised passings of a signal at stop in 2024 and 177 in 2025 (roughly once every two days).',
-  },
-  {
-    id: 'src-18',
-    number: '[18]',
-    code: 'SOURCE 18',
-    title: 'Railtech',
-    institution: 'Railtech',
-    year: '—',
-    category: 'News Outlets',
-    summary:
-      'Reported that the ETCS target for the rest of the decade was cut from 4,800 km to about 730 km because of cost.',
-  },
-  {
-    id: 'src-19',
-    number: '[19]',
-    code: 'SOURCE 19',
-    title: 'Ekonomický deník',
-    institution: 'Czech outlet',
-    year: '17 Nov',
-    category: 'News Outlets',
-    summary:
-      'Reported Bednárik said on Tuesday that the government’s rail safety commission had dealt with this exact problem the week before.',
-  },
-  {
-    id: 'src-20',
-    number: '[20]',
-    code: 'SOURCE 20',
-    title: 'Prague Crash (46 Injured)',
-    institution: 'Sky News',
-    year: '17 Nov',
-    category: 'News Outlets',
-    url: 'https://news.sky.com/story/prague-train-crash-leaves-46-people-injured-13613217',
-    summary:
-      'Covers the Prague train collision leaving 46 people injured and provides on-scene photojournalism of the collided CityElefant and RegioFox units on the Seifertova bridge and stretcher evacuation below.',
-  },
-  {
-    id: 'src-21',
-    number: '[21]',
-    code: 'SOURCE 21',
-    title: 'Spain & Prague Crashes',
-    institution: 'Euro Weekly',
-    year: '17 Nov 2026',
-    category: 'News Outlets',
-    url: 'https://euroweeklynews.com/2026/11/17/spain-is-not-the-only-country-suffering-train-accidents-as-prague-collision-injures-46/',
-    summary:
-      'Connects the Prague train collision injuring 46 passengers with recent rail accidents in Spain and across Europe.',
-  },
-  {
-    id: 'src-22',
-    number: '[22]',
-    code: 'SOURCE 22',
-    title: 'Bednárik on Human Error',
-    institution: 'Radio Prague',
-    year: 'Nov 2026',
-    category: 'News Outlets',
-    url: 'https://english.radio.cz/minister-bednarik-says-human-error-likely-cause-prague-train-collision-8902883',
-    summary:
-      'English-language reporting covering Transport Minister Ivan Bednárik’s remarks following the Prague collision.',
-  },
-  {
-    id: 'src-23',
-    number: '[23]',
-    code: 'SOURCE 23',
-    title: '46 Injured, Services Restored',
-    institution: 'Expats.cz',
-    year: '17 Nov 2026',
-    category: 'News Outlets',
-    url: 'https://www.expats.cz/czech-news/article/prague-train-crash-injures-46-including-16-foreigners-services-restored',
-    summary:
-      'Details the 46 injured including 16 foreign nationals and restoration of Prague railway traffic later that day.',
-  },
-  {
-    id: 'src-24',
-    number: '[24]',
-    code: 'SOURCE 24',
-    title: 'Police Negligence Probe',
-    institution: 'Expats.cz',
-    year: 'Nov 2026',
-    category: 'News Outlets',
-    url: 'https://www.expats.cz/czech-news/article/prague-train-crash-police-investigate-suspected-negligence-after-46-injured',
-    summary:
-      'Covers the police investigation into suspected negligence following the Prague head-on collision.',
-  },
-  {
-    id: 'src-25',
-    number: '[25]',
-    code: 'SOURCE 25',
-    title: 'Srážka u hlavního nádraží',
-    institution: 'Noviny Kraje',
-    year: '18 Nov 2026',
-    category: 'News Outlets',
-    url: 'https://www.novinykraje.cz/2026/11/18/u-prazskeho-hlavniho-nadrazi-se-srazily-dva-osobni-vlaky-zranilo-se-46-lidi',
-    summary:
-      'Czech regional report detailing the collision of two passenger trains near Prague Main Station leaving 46 injured.',
-  },
-  {
-    id: 'src-26',
-    number: '[26]',
-    code: 'SOURCE 26',
-    title: 'Dozens Injured in Head-On',
-    institution: 'AOL News',
-    year: 'Nov 2026',
-    category: 'News Outlets',
-    url: 'https://www.aol.com/articles/dozens-injured-trains-collide-head-114813000.html',
-    summary: 'Wire coverage summarizing the head-on passenger train collision in Prague.',
-  },
-  {
-    id: 'src-27',
-    number: '[27]',
-    code: 'SOURCE 27',
-    title: 'Collision Footage Post',
-    institution: 'X Status',
-    year: 'Nov 2026',
-    category: 'Direct Reports',
-    url: 'https://twitter.com/i/status/2122582646341370310',
-    summary: 'Referenced post on X relating to the Prague collision coverage and footage.',
-  },
-  {
-    id: 'src-28',
-    number: '[28]',
-    code: 'SOURCE 28',
-    title: 'Toledo Train Collision',
-    institution: 'Wikipedia',
-    year: '2026',
-    category: 'Direct Reports',
-    url: 'https://en.wikipedia.org/wiki/2026_Toledo_train_collision',
-    summary: 'Reference record on the 2026 Toledo train collision in Spain.',
-  },
-  {
-    id: 'src-29',
-    number: '[29]',
-    code: 'SOURCE 29',
-    title: 'Spain High-Speed Crash',
-    institution: 'ABC News',
-    year: '2026',
-    category: 'News Outlets',
-    url: 'https://abcnews.com/International/10-killed-train-collision-high-speed-line-spain/story?id=137633323',
-    summary: 'International reporting on the deadly high-speed rail collision in Spain.',
-  },
-  {
-    id: 'src-30',
-    number: '[30]',
-    code: 'SOURCE 30',
-    title: 'Adamuz Derailments',
-    institution: 'Wikipedia',
-    year: '2026',
-    category: 'Direct Reports',
-    url: 'https://en.wikipedia.org/wiki/2026_Adamuz_train_derailments',
-    summary: 'Reference record on the 2026 Adamuz train derailments in Spain.',
-  },
-  {
-    id: 'src-31',
-    number: '[31]',
-    code: 'SOURCE 31',
-    title: 'Gelida Derailment',
-    institution: 'Wikipedia',
-    year: '2026',
-    category: 'Direct Reports',
-    url: 'https://en.wikipedia.org/wiki/2026_Gelida_train_derailment',
-    summary: 'Reference record on the 2026 Gelida train derailment in Spain.',
-  },
-  {
-    id: 'src-32',
-    number: '[32]',
-    code: 'SOURCE 32',
-    title: 'Spain Runaway Wagons',
-    institution: 'Euro Weekly',
-    year: '4 Nov 2026',
-    category: 'News Outlets',
-    url: 'https://euroweeklynews.com/2026/11/04/another-rail-scare-in-spain-as-three-runaway-wagons-crash-into-renfe-train/',
-    summary: 'Spanish rail safety incident report from November 2026 involving runaway wagons.',
-  },
-  {
-    id: 'src-33',
-    number: '[33]',
-    code: 'SOURCE 33',
-    title: '2025 Dívčice Collision',
-    institution: 'Wikipedia',
-    year: '20 Nov 2025',
-    category: 'Direct Reports',
-    url: 'https://en.wikipedia.org/wiki/2025_D%C3%ADv%C4%8Dice_train_collision',
-    summary: 'Reference record on the November 2025 South Bohemia collision near Zliv / Dívčice.',
-  },
-  {
-    id: 'src-34',
-    number: '[34]',
-    code: 'SOURCE 34',
-    title: 'Dozens Hurt in Czechia',
-    institution: 'Euronews',
-    year: '20 Nov 2025',
-    category: 'News Outlets',
-    url: 'https://www.euronews.com/2025/11/20/dozens-injured-after-two-trains-collide-in-czech-republic',
-    summary: 'European coverage of the 20 November 2025 head-on passenger train collision in South Bohemia.',
-  },
-  {
-    id: 'src-35',
-    number: '[35]',
-    code: 'SOURCE 35',
-    title: 'Pardubice Train Crash',
-    institution: 'Gulf News',
-    year: 'Jun 2024',
-    category: 'News Outlets',
-    url: 'https://gulfnews.com/amp/world/europe/four-dead-over-20-injured-in-czech-train-crash-1.102985463',
-    summary: 'International coverage of the 5 June 2024 Pardubice express-freight collision.',
-  },
-  {
-    id: 'src-36',
-    number: '[36]',
-    code: 'SOURCE 36',
-    title: 'Milavče Train Crash',
-    institution: 'Wikipedia',
-    year: '4 Aug 2021',
-    category: 'Direct Reports',
-    url: 'https://en.wikipedia.org/wiki/Milav%C4%8De_train_crash',
-    summary: 'Reference record on the 4 August 2021 Milavče express and local train collision.',
-  },
-  {
-    id: 'src-37',
-    number: '[37]',
-    code: 'SOURCE 37',
-    title: 'Three Killed in Milavče',
-    institution: 'Irish Times',
-    year: '4 Aug 2021',
-    category: 'News Outlets',
-    url: 'https://www.irishtimes.com/news/world/europe/three-killed-and-seven-seriously-injured-in-czech-republic-train-crash-1.4638686',
-    summary: 'Contemporary coverage of the August 2021 Milavče collision.',
-  },
-  {
-    id: 'src-38',
-    number: '[38]',
-    code: 'SOURCE 38',
-    title: 'Typography Stylesheet',
-    institution: 'Google Fonts',
-    year: '—',
-    category: 'Direct Reports',
-    url: 'https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap',
-    summary: 'Barlow, Barlow Condensed, and Source Serif 4 web font stylesheet.',
-  },
-];
-
-export interface ToolReference {
-  id: string;
-  name: string;
-  role: string;
-  url: string;
-}
-
-export const TOOLS_USED: ToolReference[] = [
-  {
-    id: 'tool-earth',
-    name: 'Google Earth',
-    role: '3D track imagery',
-    url: 'https://earth.google.com/',
-  },
-  {
-    id: 'tool-aistudio',
-    name: 'Google AI Studio',
-    role: 'App build workspace',
-    url: 'https://aistudio.google.com/',
-  },
-  {
-    id: 'tool-stitch',
-    name: 'Google Stitch',
-    role: 'Editorial UI layout',
-    url: 'https://stitch.google.com/',
-  },
-  {
-    id: 'tool-gemini',
-    name: 'Gemini',
-    role: 'Research assistance',
-    url: 'https://gemini.google.com/',
-  },
-  {
-    id: 'tool-claude',
-    name: 'Claude',
-    role: 'Editorial drafting',
-    url: 'https://claude.ai/',
-  },
-];
-
-export const FOOTER_CONTENT = {
-  title: 'PRAGUE TRAIN COLLISION · By Nicholas Kave',
-  summary:
-    'By Nicholas Kave · Video by ‘Unfold’ citing Czech rail authorities and reporting.',
-  notice: 'Investigation ongoing.',
-  creditsHeading: 'Authorities',
-  creditsList: [
-    'Author: Nicholas Kave',
-    'Unfold',
-    'Safety Inspectorate & Ministry',
-    'České dráhy & Správa železnic',
-    'ČT24 · Zdopravy · caesair · HN',
-  ],
-  bottomLeft: '17 Nov · 46 injured',
-  bottomRight: 'Prague · Seifertova Bridge',
-};
+/** The number a reader sees: the place in the list, officials first. */
+const ORDER = (['official', 'media'] as const).flatMap((kind) => SOURCES.filter((s) => s.kind === kind)).map((s) => s.n);
+export const sourceNumber = (n: number) => ORDER.indexOf(n) + 1;

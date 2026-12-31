@@ -1,74 +1,46 @@
-import type { Metadata } from 'next';
-import {
-  Fraunces,
-  Source_Serif_4,
-  Plus_Jakarta_Sans,
-  JetBrains_Mono,
-} from 'next/font/google';
-import { SITE_META } from '@/lib/content';
+import type { Metadata, Viewport } from 'next';
+import localFont from 'next/font/local';
+import { SITE } from '@/lib/content';
 import './globals.css';
 
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  style: ['normal', 'italic'],
-  variable: '--font-display',
+// Overpass: drawn after road sign lettering, like the signs that hang from the bridge. Self-hosted.
+const overpass = localFont({
+  src: [
+    { path: '../node_modules/@fontsource-variable/overpass/files/overpass-latin-wght-normal.woff2', weight: '100 900' },
+  ],
+  variable: '--font-latin',
   display: 'swap',
+});
+const overpassExt = localFont({
+  src: [{ path: '../node_modules/@fontsource-variable/overpass/files/overpass-latin-ext-wght-normal.woff2', weight: '100 900' }],
+  variable: '--font-czech',
+  display: 'swap',
+  preload: false,
 });
 
-const sourceSerif = Source_Serif_4({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  style: ['normal', 'italic'],
-  variable: '--font-editorial',
-  display: 'swap',
-});
-
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-sans',
-  display: 'swap',
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500'],
-  variable: '--font-mono',
-  display: 'swap',
-});
+const image = { url: '/media/preview.jpg', width: 1200, height: 630, alt: 'Drawing: a train beside a red signal, tracks running on to a bridge.' };
 
 export const metadata: Metadata = {
-  title: SITE_META.title,
-  description: SITE_META.description,
-  openGraph: {
-    title: SITE_META.title,
-    description: SITE_META.description,
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: SITE_META.title,
-    description: SITE_META.description,
-  },
+  metadataBase: new URL(SITE.url),
+  title: SITE.title,
+  description: SITE.description,
+  authors: [{ name: SITE.author }],
+  alternates: { canonical: `${SITE.url}/` },
+  openGraph: { title: SITE.title, description: SITE.description, url: `${SITE.url}/`, type: 'article', images: [image] },
+  twitter: { card: 'summary_large_image', title: SITE.title, description: SITE.description, images: [image.url] },
 };
+export const viewport: Viewport = { themeColor: '#d3dbce' };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+// Decides before the first paint whether the page moves: `live` pins the drawing, without it every beat is a finished picture.
+const mode = `(function(d,m){d.classList.add('js');try{if(m('(prefers-reduced-motion: no-preference)').matches&&document.createElement('canvas').getContext('webgl2'))d.classList.add('live')}catch(e){}})(document.documentElement,matchMedia)`;
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${fraunces.variable} ${sourceSerif.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
-    >
-      <body
-        suppressHydrationWarning
-        className="bg-[#F2F0EC] text-[#121316] antialiased selection:bg-[#1D3A5F] selection:text-[#FAF9F6]"
-      >
-        {children}
-      </body>
+    <html lang="en" className={`${overpass.variable} ${overpassExt.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: mode }} />
+      </head>
+      <body>{children}</body>
     </html>
   );
 }
