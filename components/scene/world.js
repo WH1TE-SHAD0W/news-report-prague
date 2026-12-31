@@ -2,8 +2,8 @@
 // Vítkov tunnel. Drawn as a flat-shaded card model. NOT to scale: it shows order and position, never distance or speed.
 // Units are roughly metres. y is up, trains leave the station towards -z, the line then bends to +x.
 import {
-  BufferAttribute, BufferGeometry, Color, DoubleSide, Fog, Group, InstancedMesh, LineBasicMaterial, LineSegments, Matrix4,
-  Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, Scene, ShapeUtils, Vector2, Vector3, WebGLRenderer,
+  BufferAttribute, BufferGeometry, Color, DoubleSide, Fog, Group, HalfFloatType, InstancedMesh, LineBasicMaterial, LineSegments, Matrix4,
+  Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, ShapeUtils, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from 'three';
 import { smooth } from './ease.js';
 
@@ -498,7 +498,21 @@ export async function createWorld(canvas) {
     return { t, far: Math.hypot(dx, dz) * t, x: p.x + dx * t, z: p.z + dz * t };
   }
 
+  /* One place dissolves into the other: `under` is drawn first, then the new one is laid over it as far as `over` says. */
+  let veil = null;
   function render(st) {
+    if (!st.under) return draw(st);
+    if (!veil) {
+      const target = new WebGLRenderTarget(1, 1, { samples: 4, type: HalfFloatType }), sheet = new Mesh(new PlaneGeometry(2, 2), new MeshBasicMaterial({ map: target.texture, transparent: true, depthTest: false, fog: false }));
+      const own = new Scene(); own.add(sheet); veil = { target, sheet, own, eye: new OrthographicCamera(-1, 1, 1, -1, 0, 1) };
+    }
+    draw(st.under);
+    const { width, height } = renderer.domElement;
+    if (veil.target.width !== width || veil.target.height !== height) veil.target.setSize(width, height);
+    renderer.setRenderTarget(veil.target); draw(st); renderer.setRenderTarget(null);
+    veil.sheet.material.opacity = st.over; renderer.autoClear = false; renderer.render(veil.own, veil.eye); renderer.autoClear = true;
+  }
+  function draw(st) {
     const inField = st.field != null;
     if (inField) prepareField();
     if (field) field.g.visible = inField;
@@ -520,7 +534,7 @@ export async function createWorld(canvas) {
       const pushed = st.mode === 'was' ? smooth(part(sa, POINTS_S - 14, POINTS_S - 4)) : 0;
       mark.visible = (st.points ?? 0) > 0.02; mark.scale.setScalar(Math.max(0.01, st.points ?? 0));
       blades.forEach((m) => { m.rotation.y = m.userData.yaw - m.userData.d * 0.16 * pushed; });
-      sheets.visible = st.mode === 'was' && st.t > 0.995;
+      sheets.visible = st.mode === 'was' && st.t >= 1; // not before they touch
       const shown = st.sight ?? 0; sight.visible = shown > 0.01; stopMark.visible = false;
       if (sight.visible) {
         const p = along(sb), v = view(p, onPlatformPath(sa)), yaw = Math.atan2(-(v.z - p.z), v.x - p.x), y = 3.1;
@@ -546,6 +560,6 @@ export async function createWorld(canvas) {
     resize(w, h, dpr) { if (w === W && h === H) return; W = w; H = h; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); },
     /** Where an anchor is on screen, in px, or null when it is behind the camera. */
     where(name) { tmp.copy(anchors[name]).project(camera); return tmp.z > 1 ? null : { x: (tmp.x * 0.5 + 0.5) * W, y: (-tmp.y * 0.5 + 0.5) * H }; },
-    dispose() { renderer.dispose(); },
+    dispose() { veil?.target.dispose(); renderer.dispose(); },
   };
 }

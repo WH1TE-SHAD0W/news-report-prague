@@ -1,5 +1,5 @@
 import { Fragment, type CSSProperties } from 'react';
-import { beat, EARLY, SPAN, type Act } from '@/components/beats';
+import { beat, EARLY, shift, SPAN, type Act } from '@/components/beats';
 import { Clock } from '@/components/Clock';
 import { Helpers } from '@/components/Helpers';
 import { Picture, Still } from '@/components/Picture';
@@ -14,7 +14,6 @@ const data = {
   headline: SITE.title,
   description: SITE.description,
   author: { '@type': 'Person', name: SITE.author },
-  datePublished: SITE.published,
   dateModified: SITE.modified,
   mainEntityOfPage: `${SITE.url}/`,
   image: `${SITE.url}/media/preview.jpg`,
@@ -27,13 +26,16 @@ function Person({ look }: { look: string }) {
   return <li className={`person person--${look}`} aria-hidden="true"><svg viewBox="0 0 20 44"><circle cx="10" cy="6" r="5" /><path d="M2 14h16v15h-3v14H5V29H2z" /></svg></li>;
 }
 
-/** What a part of the story shows until the drawing is ready: a still picture of the same moment. */
-function Wait({ name, lazy }: { name: string; lazy?: boolean }) {
+/** What a part of the story shows: a still picture of the same moment, and over it the canvas for the drawing, clear until something is drawn. */
+function Drawing({ name, of, at }: { name: string; of: Act; at: number }) {
   return (
-    <picture className="wait" data-first={name} suppressHydrationWarning>
-      <source media="(max-aspect-ratio: 9/10)" srcSet={`/stills/${name}-tall.webp`} suppressHydrationWarning />
-      <img src={`/stills/${name}-wide.webp`} alt="" loading={lazy ? 'lazy' : 'eager'} suppressHydrationWarning />
-    </picture>
+    <>
+      <picture className="wait" data-first={name} style={{ '--shift': shift(of, at) } as CSSProperties} suppressHydrationWarning>
+        <source media="(max-aspect-ratio: 9/10)" srcSet={`/stills/${name}-tall.webp`} suppressHydrationWarning />
+        <img src={`/stills/${name}-wide.webp`} alt="" decoding="sync" loading={name === 'first' ? 'eager' : 'lazy'} suppressHydrationWarning />
+      </picture>
+      <canvas className="drawing" aria-hidden="true" />
+    </>
   );
 }
 const act = (name: Act) => ({ 'data-act': name, 'data-span': SPAN[name] });
@@ -55,11 +57,11 @@ export default function Page() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }} />
       <main>
         {/* About half a minute, on the scroll */}
-        <section className="act act--crash" {...act('crash')} id="story" aria-label={CRASH.heading}>
+        <section className="act act--crash" {...act('crash')} suppressHydrationWarning id="story" aria-label={CRASH.heading}>
           <span id="timeline" className="anchor" />
           <div className="pin">
+            <Drawing name="first" of="crash" at={0} />
             <Stage />
-            <Wait name="first" />
             <span className="scale live-only">{HERO.note}</span>
             <header className="hero on" {...beat('crash', 0)} suppressHydrationWarning>
               <h1>{HERO.heading.map((line) => <span key={line}>{line} </span>)}</h1>
@@ -110,7 +112,7 @@ export default function Page() {
               <p className="line">{AFTER.people} <Standing kind="confirmed" src={AFTER.src} /></p>
             </div>
           </div>
-          <figure className="strip">
+          <figure className="strip" tabIndex={0} aria-label={AFTER.rescue.region}>
             <Picture name={AFTER.rescue.name} alt={AFTER.rescue.alt} w={AFTER.rescue.w} h={AFTER.rescue.h} widths={[720, 1240]} sizes="max(100vw, 720px)" />
             <figcaption>{AFTER.rescue.caption}</figcaption>
           </figure>
@@ -118,7 +120,7 @@ export default function Page() {
             <p className="line">{AFTER.later} <Standing kind="confirmed" src={AFTER.laterSrc} /></p>
             <blockquote>
               <p>“{AFTER.quote.text}”</p>
-              <footer>{AFTER.quote.by} <Standing kind="confirmed" src={AFTER.quote.src} /></footer>
+              <footer>{AFTER.quote.by} <Standing kind="quote" src={AFTER.quote.src} /></footer>
             </blockquote>
           </div>
         </section>
@@ -126,7 +128,7 @@ export default function Page() {
         {/* One condition in place */}
         <section className="act act--whatif" {...act('whatif')} id="cause" aria-labelledby="whatif">
           <div className="pin">
-            <Wait name="wait-whatif-0" lazy />
+            <Drawing name="wait-whatif-0" of="whatif" at={0} />
             <h2 id="whatif">{WHATIF.heading}</h2>
             <WhatIf />
             <div className="no-js">
@@ -158,9 +160,9 @@ export default function Page() {
         </section>
 
         {/* 177 signals, then a line without any, and back to the one at platform 7: the story ends where it began */}
-        <section className="act act--field" {...act('field')} aria-labelledby="field">
+        <section className="act act--field" {...act('field')} suppressHydrationWarning aria-labelledby="field">
           <div className="pin">
-            <Wait name="wait-field-1" lazy />
+            <Drawing name="wait-field-1" of="field" at={1} />
             <span className="scale live-only">{HERO.note}</span>
             <h2 id="field">{FIELD.heading}</h2>
             <ol className="beats">
