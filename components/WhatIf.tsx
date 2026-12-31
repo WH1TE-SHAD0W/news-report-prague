@@ -13,7 +13,7 @@ const isLive = () => document.documentElement.classList.contains('live');
 const onLive = (changed: () => void) => { const o = new MutationObserver(changed); o.observe(document.documentElement, { attributeFilter: ['class'] }); return () => o.disconnect(); };
 
 /**
- * The visitor chooses what is in place, and the time runs once from the start. The button runs it again or stops it;
+ * The visitor chooses what is in place, and the time runs once from the start, also when it was chosen already. The button runs it again or stops it;
  * the slider moves time by hand.
  */
 export function WhatIf() {
@@ -57,7 +57,7 @@ export function WhatIf() {
           <legend className="sr">{WHATIF.legend}</legend>
           {WHATIF.options.map((o) => (
             <label key={o.id}>
-              <input type="radio" name="whatif" value={o.id} checked={mode === o.id} onChange={() => choose(o.id)} />
+              <input type="radio" name="whatif" value={o.id} checked={mode === o.id} onChange={() => choose(o.id)} onClick={() => { if (mode === o.id) choose(o.id); }} />
               <span>{o.name}</span>
             </label>
           ))}
