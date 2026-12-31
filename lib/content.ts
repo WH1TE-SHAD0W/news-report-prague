@@ -1,8 +1,8 @@
 // Every word and number on the page. Each statement has its standing (confirmed, reported, not known yet) and its sources.
 
 /** How sure a statement is. Each has its own mark on the page. */
-export type Standing = 'confirmed' | 'reported' | 'estimate' | 'unknown';
-export const STANDING: Record<Standing, string> = { confirmed: 'Confirmed', reported: 'Reported', estimate: 'Estimate', unknown: 'Not known yet' };
+export type Standing = 'confirmed' | 'reported' | 'estimate' | 'unknown' | 'quote';
+export const STANDING: Record<Standing, string> = { confirmed: 'Confirmed', reported: 'Reported', estimate: 'Estimate', unknown: 'Not known yet', quote: 'Quote' };
 
 export const SITE = {
   url: 'https://prague-train-collision.pages.dev',
@@ -10,8 +10,7 @@ export const SITE = {
   description: 'Two trains met head-on in Prague on 17 November 2026 and 46 people were hurt. Scroll through about half a minute, and see what might have stopped it.',
   author: 'Nicholas Kave',
   video: { label: 'Watch the video by Unfold that this story draws on', url: 'https://www.youtube.com/watch?v=faEnel54t_0' },
-  published: '2026-11-17',
-  modified: '2026-12-30',
+  modified: '2026-12-31',
 };
 
 export const HERO = {
@@ -114,7 +113,7 @@ export const FIELD = {
 
 export const EARLIER = {
   heading: 'Five earlier crashes in Czechia, the same gap',
-  text: 'In each, ETCS was missing or not yet active.',
+  text: 'In each, ETCS was missing or not yet active. For Vinohrady and the approach to Prague, we know no source for that.',
   standing: 'reported' as Standing, src: [33, 34, 35, 36, 37],
   rows: [
     { date: '4 Aug 2021', iso: '2021-08-04', place: 'Milavče', result: '3 killed', note: 'about 77 km/h', src: [36, 37] },
@@ -125,12 +124,12 @@ export const EARLIER = {
   ],
   voices: [
     { standing: 'reported', text: 'After Zliv, an official of the track operator said: with ETCS on that line, it would not have happened.', src: [5] },
-    { standing: 'reported', text: 'After Milavče, the minister of the time said: no safety device can prevent all collisions.', src: [] },
+    { standing: 'reported', text: 'After Milavče, the minister of the time said: no safety device can prevent all collisions. We know no source for this.', src: [] },
   ] as Note[],
   spain: {
     heading: 'In Spain in 2026: crashes with other causes',
     text: 'They prove nothing about ETCS.',
-    opinion: 'The author’s own conclusion from Toledo: protection is not infallible.',
+    opinion: 'Nicholas Kave’s own conclusion from Toledo: protection is not infallible.',
     rows: [
       { date: '28 Oct 2026', what: 'Toledo', result: 'dozens killed', note: 'A high-speed line. The signalling computer had failed. A train hit another from behind under manual clearance.', src: [28, 21, 29] },
       { date: '18 Jan 2026', what: 'Adamuz', result: '', note: 'Train derailments', src: [30] },
@@ -152,7 +151,7 @@ export const EARLIER = {
 
 export const OPEN = {
   heading: 'Why the train left is not known',
-  text: 'Human error or a technical fault: police and the rail inspectorate are looking into it. Findings are expected within months. Nobody has been found at fault.',
+  text: 'Human error or a technical fault: police and the rail inspectorate are looking into it. Findings are expected within months.',
   alt: 'Drawing: platform 7 again. The signal is red; the train beside it is only an outline.',
   tests: 'Both drivers tested negative for alcohol.',
   src: [2, 3, 24],
@@ -166,7 +165,7 @@ export const FOOTER = {
   history: { label: 'The station and the tracks', station: 'Prague Main Station opened in 1871. Its Art Nouveau building is from 1901 to 1909, by Josef Fanta.', src: [39] },
   textLabel: 'The story as plain text',
   sourcesLabel: 'All sources',
-  sourcesNote: 'Sources without a link were quoted in the video by Unfold. We know no source for what the minister said in 2021, nor for ETCS in the crashes at Vinohrady and on the approach to Prague.',
+  sourcesNote: 'Sources without a link were quoted in the video by Unfold.',
   drawingLabel: 'How the drawing was made',
   drawing: [
     'The place follows aerial views and the trains follow photographs. The order of events is as officials gave it. Distances, speeds and the seconds after 7:19:32 are not known, so the drawing is not to scale. The house inside the curve is a stand-in for what hid the train: reports name only the curve. One journalist assumes the RegioFox did about 50 km/h.',
@@ -193,7 +192,7 @@ export const SUMMARY = [
 export const SUMMARY_MORE = [
   'The train that left was unit 471.011 and had no ETCS on board. An older system, LS, checks that the driver is awake; it does not brake for a red signal. According to media reports the curve hid the CityElefant from the RegioFox until the last moment. The exact second of the collision, the distances and the speeds are not known; one journalist assumed about 50 km/h for the RegioFox. Both drivers were among the seriously hurt and tested negative for alcohol.',
   'Of the 46 people hurt, 4 were hurt seriously, 12 moderately and 30 lightly; 16 were foreigners. 10 ambulance crews and 4 doctors’ crews came, and five hospitals treated the injured. Trains ran again by 12:38. The damage is more than 16 million crowns, about 650,000 euros. Czech Railways apologised and explained how to claim for injuries and lost property.',
-  '70 of the 177 stop signals in 2025 were passed at departure, and almost 600 over the decades. On lines run purely under ETCS there were none in 2025. The inspectorate has proposed that a second person must agree before a departure; the rule is not in force. Zdopravy reports that with ETCS this crash would almost certainly not have happened. After the crash near Zliv in 2025 an official of the track operator said that it would not have happened with ETCS on that line; after the one at Milavče in 2021 the minister of the time said that no safety device can prevent all collisions.',
+  '70 of the 177 stop signals in 2025 were passed at departure, and almost 600 over the decades. On lines run purely under ETCS there were none in 2025. The inspectorate has proposed that a second person must agree before a departure; the rule is not in force. Zdopravy reports that with ETCS this crash would almost certainly not have happened. After the crash near Zliv in 2025 an official of the track operator said that it would not have happened with ETCS on that line; after the one at Milavče in 2021 the minister of the time said that no safety device can prevent all collisions; no source is known for this.',
   'Crashes in Spain in 2026 had other causes and prove nothing about ETCS. At Toledo, on a high-speed line, dozens were killed on 28 October 2026: the signalling computer had failed, and a train hit another from behind under manual clearance. Reports from Spain in 2026 also name derailments at Adamuz (18 January) and Gelida, and runaway wagons that hit a Renfe train in November.',
 ];
 
