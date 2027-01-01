@@ -2,10 +2,14 @@
   "name": "prague-train-collision",
   "version": "2.0.0",
   "private": true,
-  "type": "module",
   "scripts": {
-    "build": "node build.mjs",
-    "build:cloudflare": "node build.mjs",
+    "build": "next build",
+    "build:cloudflare": "next build",
     "deploy:cloudflare": "npm run build:cloudflare && npx wrangler deploy"
+  },
+  "dependencies": {
+    "next": "^15.4.9",
+    "react": "^19.2.1",
+    "react-dom": "^19.2.1"
   }
 }
