@@ -1,0 +1,5 @@
+# A red light cannot stop a train
+
+By Nicholas Kave, 31 December 2026.
+
+- [A red light cannot stop a train](https://prague-train-collision.pages.dev/): On 17 November 2026 two passenger trains collided head-on on the bridge above Seifertova Street, just outside Prague main station. Os 9409, a CityElefant, left platform 7 at 7:19:32 although its signal was red, and damaged a set of points. A radio stop braked every train in range, but it met Os 9507, a RegioFox coming in from Mladá Boleslav, at about 7:20. 46 people were hurt, four of them seriously; nobody died. ETCS, the system that brakes a train before a red signal, ends at Praha-Libeň and is planned for the main station in 2029. Whether a human error or a technical fault was the cause is still being investigated.

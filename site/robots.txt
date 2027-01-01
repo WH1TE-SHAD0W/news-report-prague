@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://prague-train-collision.pages.dev/sitemap.xml
